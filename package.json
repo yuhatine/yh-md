@@ -1,0 +1,36 @@
+{
+  "name": "yh-md",
+  "version": "1.0.0",
+  "description": "Yh-MD — WhatsApp multi-device bot (Baileys 7, plugin-based ESM, SQLite)",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "tsx --env-file=/root/yh-md/.env /root/yh-md/src/index.ts",
+    "dev": "tsx watch --env-file-/root/yh-md/.env /root/yh-md/src/index.ts",
+    "build": "tsc",
+    "start:prod": "node --env-file=/root/yh-md/.env /root/yh-md/dist/src/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@deepgram/sdk": "^5.21.0",
+    "@hapi/boom": "^10.0.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "baileys": "^7.0.2",
+    "better-sqlite3": "^12.0.0",
+    "brat-canvas": "^1.0.40",
+    "pino": "^9.9.0",
+    "pino-pretty": "^13.1.0",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.0.0",
+    "@types/qrcode-terminal": "^0.12.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

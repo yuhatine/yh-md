@@ -1,0 +1,92 @@
+import type { WAMessage } from 'baileys'
+import { isJidBroadcast, jidNormalizedUser } from 'baileys'
+import type { Ctx } from './plugin.js'
+import { isGroupAdmin } from './groups.js'
+import type { Runtime } from './runtime.js'
+import { serialize } from './serialize.js'
+
+const cooldowns = new Map<string, number>()
+
+function parseCommand(text: string, prefixes: string[]) {
+  const t = text.trimStart()
+  const prefix = prefixes.find((p) => t.startsWith(p))
+  if (!prefix) return null
+  const body = t.slice(prefix.length).trim()
+  if (!body) return null
+  const first = body.split(/\s+/)[0]!
+  const rest = body.slice(first.length).trim()
+  return { prefix, command: first.toLowerCase(), text: rest, args: rest ? rest.split(/\s+/) : [] }
+}
+
+export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> {
+  const sock = rt.sock
+  if (!sock) return
+  const { config } = rt
+
+  const chat = raw.key.remoteJid
+  if (!chat || isJidBroadcast(chat) || chat.endsWith('@newsletter')) return
+
+  const m = await serialize(sock, raw)
+  if (!m || m.type === 'protocolMessage' || m.type === 'reactionMessage') return
+
+  if (config.autoRead) void sock.readMessages([m.key]).catch(() => undefined)
+
+  const parsed = parseCommand(m.text, config.prefixes)
+  if (!parsed) return
+  const entry = rt.registry.find(parsed.command)
+  if (!entry) return
+  const { command: cmd } = entry
+
+  const isOwner = m.fromMe || config.owners.some((o) => o.number === m.senderNumber)
+
+  // mode self: hanya owner yang dilayani
+  if (rt.mode === 'self' && !isOwner) return
+
+  const msg = config.messages
+  if (cmd.owner && !isOwner) return void (await m.reply(msg.ownerOnly))
+  if (cmd.group && !m.isGroup) return void (await m.reply(msg.groupOnly))
+  if (cmd.private && m.isGroup) return void (await m.reply(msg.privateOnly))
+
+  let group: Ctx['group']
+  if (m.isGroup && (cmd.admin || cmd.botAdmin)) {
+    group = await rt.groups.get(sock, m.chat)
+    if (cmd.admin && !isOwner && !isGroupAdmin(group, m.senderIds)) return void (await m.reply(msg.adminOnly))
+    if (cmd.botAdmin) {
+      const botIds = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => jidNormalizedUser(x!))
+      if (!isGroupAdmin(group, botIds)) return void (await m.reply(msg.botAdminOnly))
+    }
+  }
+
+  // cooldown (owner dibebaskan)
+  if (!isOwner) {
+    const wait = cmd.cooldown ?? config.cooldownMs
+    const id = `${m.sender}:${cmd.name}`
+    const until = cooldowns.get(id) ?? 0
+    if (until > Date.now()) {
+      const s = Math.ceil((until - Date.now()) / 1000)
+      return void (await m.reply(msg.cooldown.replace('{s}', String(s))))
+    }
+    cooldowns.set(id, Date.now() + wait)
+  }
+
+  rt.db.touchUser(m.sender, m.pushName)
+  rt.logger.info(`CMD ${parsed.prefix}${parsed.command} ← ${m.senderNumber || m.sender} @ ${m.isGroup ? 'group' : 'private'}`)
+
+  try {
+    await cmd.run({
+      sock,
+      rt,
+      m,
+      command: parsed.command,
+      prefix: parsed.prefix,
+      args: parsed.args,
+      text: parsed.text,
+      isOwner,
+      group
+    })
+    rt.db.recordCommand(m.sender, cmd.name)
+  } catch (err) {
+    rt.logger.error({ err }, `Command ${cmd.name} gagal`)
+    await m.reply(msg.error).catch(() => undefined)
+  }
+}
