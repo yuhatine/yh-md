@@ -1,6 +1,7 @@
 import type { WAMessage } from 'baileys'
 import { isJidBroadcast, jidNormalizedUser } from 'baileys'
 import type { Ctx } from './plugin.js'
+import { isBanned } from './bans.js'
 import { isGroupAdmin } from './groups.js'
 import { consumeLimit } from './limits.js'
 import type { Runtime } from './runtime.js'
@@ -44,6 +45,12 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
   if (rt.mode === 'self' && !isOwner) return
 
   const msg = config.messages
+
+  // user yang dibanned tidak bisa memakai command apa pun (owner tetap bebas)
+  if (!isOwner && isBanned(rt.db, [m.sender, ...m.senderIds])) {
+    return void (await m.reply(msg.banned))
+  }
+
   if (cmd.owner && !isOwner) return void (await m.reply(msg.ownerOnly))
   if (cmd.group && !m.isGroup) return void (await m.reply(msg.groupOnly))
   if (cmd.private && m.isGroup) return void (await m.reply(msg.privateOnly))
@@ -51,11 +58,13 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
   let group: Ctx['group']
   if (m.isGroup && (cmd.admin || cmd.botAdmin)) {
     group = await rt.groups.get(sock, m.chat)
-    if (cmd.admin && !isOwner && !isGroupAdmin(group, m.senderIds)) return void (await m.reply(msg.adminOnly))
-    if (cmd.botAdmin) {
-      const botIds = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => jidNormalizedUser(x!))
-      if (!isGroupAdmin(group, botIds)) return void (await m.reply(msg.botAdminOnly))
-    }
+  }
+  if (cmd.admin && !isOwner && !(group && isGroupAdmin(group, m.senderIds))) {
+    return void (await m.reply(msg.adminOnly))
+  }
+  if (cmd.botAdmin && m.isGroup) {
+    const botIds = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => jidNormalizedUser(x!))
+    if (!isGroupAdmin(group!, botIds)) return void (await m.reply(msg.botAdminOnly))
   }
 
   // cooldown (owner dibebaskan)

@@ -38,6 +38,10 @@ export default defineConfig({
   alwaysOnline: false,
   notifyOwnerOnStart: true,
 
+  /** Pesan otomatis saat anggota masuk/keluar grup. false = matikan. */
+  welcome: false,
+  goodbye: false,
+
   /** Reload plugin otomatis saat file di src/plugins berubah */
   hotReload: true,
 
@@ -64,6 +68,7 @@ export default defineConfig({
     botAdminOnly: '⚠️ Jadikan bot sebagai admin grup dulu.',
     cooldown: '⏳ Tunggu {s} detik lagi sebelum memakai command ini.',
     limit: '⏳ Kuota command habis ({limit} per 10 menit). Coba lagi dalam {s} detik.',
-    error: '❌ Terjadi kesalahan saat menjalankan command.'
+    error: '❌ Terjadi kesalahan saat menjalankan command.',
+    banned: '🚫 Kamu dibanned dari bot ini.'
   }
 })

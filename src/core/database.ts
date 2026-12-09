@@ -11,6 +11,7 @@ export class AppDatabase {
   readonly raw: Sqlite.Database
   private readonly getSettingStmt: Sqlite.Statement
   private readonly setSettingStmt: Sqlite.Statement
+  private readonly delSettingStmt: Sqlite.Statement
   private readonly touchUserStmt: Sqlite.Statement
   private readonly bumpUserStmt: Sqlite.Statement
   private readonly bumpCommandStmt: Sqlite.Statement
@@ -39,6 +40,7 @@ export class AppDatabase {
     this.setSettingStmt = this.raw.prepare(
       'INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
     )
+    this.delSettingStmt = this.raw.prepare('DELETE FROM settings WHERE key = ?')
     this.touchUserStmt = this.raw.prepare(`
       INSERT INTO users(jid, name, commands, first_seen, last_seen) VALUES(?, ?, 0, ?, ?)
       ON CONFLICT(jid) DO UPDATE SET name = COALESCE(excluded.name, users.name), last_seen = excluded.last_seen
@@ -57,6 +59,10 @@ export class AppDatabase {
 
   setSetting(key: string, value: string): void {
     this.setSettingStmt.run(key, value)
+  }
+
+  deleteSetting(key: string): void {
+    this.delSettingStmt.run(key)
   }
 
   touchUser(jid: string, name?: string | null): void {

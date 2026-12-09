@@ -87,6 +87,7 @@ export async function handleParticipantsUpdate(
 ): Promise<void> {
   const kind: EventKind | null = ev.action === 'add' ? 'welcome' : ev.action === 'remove' ? 'goodbye' : null
   if (!kind) return
+  if (!rt.config[kind]) return
 
   const cfg = getEventConfig(rt.db, kind, ev.id)
   if (!cfg.on) return

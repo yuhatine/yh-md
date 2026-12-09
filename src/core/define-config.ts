@@ -20,6 +20,8 @@ export interface Messages {
   /** gunakan {limit} dan {s} */
   limit: string
   error: string
+  /** dikirim ke user yang dibanned saat mencoba memakai command */
+  banned: string
 }
 
 export interface YhmdConfigInput {
@@ -33,6 +35,10 @@ export interface YhmdConfigInput {
   autoRead?: boolean
   alwaysOnline?: boolean
   notifyOwnerOnStart?: boolean
+  /** Pesan welcome saat anggota masuk grup (default true) */
+  welcome?: boolean
+  /** Pesan goodbye saat anggota keluar grup (default true) */
+  goodbye?: boolean
   hotReload?: boolean
   browser?: { platform?: BrowserPlatform; name?: string }
   waVersion?: WAVersionTuple | null
@@ -53,6 +59,8 @@ export interface YhmdConfig {
   autoRead: boolean
   alwaysOnline: boolean
   notifyOwnerOnStart: boolean
+  welcome: boolean
+  goodbye: boolean
   hotReload: boolean
   browser: { platform: BrowserPlatform; name: string }
   waVersion: WAVersionTuple | null
@@ -82,7 +90,8 @@ const DEFAULT_MESSAGES: Messages = {
   botAdminOnly: '⚠️ Jadikan bot sebagai admin grup dulu.',
   cooldown: '⏳ Tunggu {s} detik lagi sebelum memakai command ini.',
   limit: '⏳ Kuota command habis ({limit} per 10 menit). Coba lagi dalam {s} detik.',
-  error: '❌ Terjadi kesalahan saat menjalankan command.'
+  error: '❌ Terjadi kesalahan saat menjalankan command.',
+  banned: '🚫 Kamu dibanned dari bot ini.'
 }
 
 export function resolveConfig(input: YhmdConfigInput): YhmdConfig {
@@ -117,6 +126,8 @@ export function resolveConfig(input: YhmdConfigInput): YhmdConfig {
     autoRead: input.autoRead ?? false,
     alwaysOnline: input.alwaysOnline ?? false,
     notifyOwnerOnStart: input.notifyOwnerOnStart ?? true,
+    welcome: input.welcome ?? true,
+    goodbye: input.goodbye ?? true,
     hotReload: input.hotReload ?? true,
     browser: {
       platform: input.browser?.platform ?? 'ubuntu',

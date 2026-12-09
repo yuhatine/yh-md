@@ -25,6 +25,7 @@ mode (`public`/`self`), cooldown, hot reload, versi WA, path database, pesan sis
 
 - `pairing.type: 'qr'` → QR tampil di terminal.
 - `pairing.type: 'code'` → pairing code untuk `bot.number` tampil di terminal.
+- `welcome: false` / `goodbye: false` → matikan pesan otomatis saat anggota masuk/keluar grup.
 
 Kredensial tambahan (mis. `DEEPGRAM_API_KEY`) dibaca dari file `.env` di root proyek
 (dimuat otomatis saat start, dan `.env` sudah masuk `.gitignore`).
@@ -45,6 +46,7 @@ src/
     plugin.ts           ← tipe Command / Plugin / Ctx
   plugins/
     _welcome.ts         ← stealth: welcome/goodbye otomatis saat anggota masuk/keluar (tanpa command)
+    moderasi.group.ts   ← .kick .add .ban .unban (moderasi: owner/admin grup)
     afk.utilities.ts    ← .afk (auto berhenti saat kirim pesan, info alasan & durasi)
     audiosticker.sticker.ts ← .audiosticker (stiker bersuara, audio dari video/CDN/audio reply)
     basic.ts            ← .menu .menulist .ping .status .server .self .help .info
