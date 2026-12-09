@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.data/
+public/monaco/
+*.tsbuildinfo
+*.log
+.env*
+!.env.example
+next-env.d.ts
