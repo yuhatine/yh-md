@@ -3,7 +3,7 @@
 Bot WhatsApp **multi-device** berbasis [Baileys](https://github.com/WhiskeySockets/Baileys) 7.x —
 **plugin-based**, **ESM + TypeScript**, database **SQLite**.
 
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/yuhatine/yh-md?utm_source=readme&utm_medium=badge)
+[![Architecture diagram of yuhatine/yh-md](https://gitdiagram.com/yuhatine/yh-md/diagram.png)](https://gitdiagram.com/yuhatine/yh-md?utm_source=readme&utm_medium=picture)
 
 ## Mulai cepat
 
