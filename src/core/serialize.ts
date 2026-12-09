@@ -41,6 +41,8 @@ export interface Msg {
   type: string
   text: string
   quoted: QuotedMsg | null
+  /** user yang di-mention di pesan (id ternormalisasi) */
+  mentionedJid: string[]
   reply: (text: string) => Promise<WAMessage | undefined>
   send: (content: AnyMessageContent, options?: MiscMessageGenerationOptions) => Promise<WAMessage | undefined>
   react: (emoji: string) => Promise<void>
@@ -51,6 +53,21 @@ const LID = '@lid'
 
 type KeyWithAlt = proto.IMessageKey & { remoteJidAlt?: string | null; participantAlt?: string | null }
 type LidMapping = { getPNForLID?: (lid: string) => Promise<string | null | undefined> }
+
+function extractInteractiveId(c: proto.IMessage): string | undefined {
+  const res = c.interactiveResponseMessage
+  const paramsJson = res?.nativeFlowResponseMessage?.paramsJson
+  if (paramsJson) {
+    try {
+      const params = JSON.parse(paramsJson) as { id?: unknown }
+      if (typeof params.id === 'string') return params.id
+    } catch {
+      // paramsJson rusak → pakai body di bawah
+    }
+  }
+  // sebagian client hanya mengirim teks pilihan di body
+  return res?.body?.text || undefined
+}
 
 function extractText(c: proto.IMessage | undefined): string {
   if (!c) return ''
@@ -63,6 +80,7 @@ function extractText(c: proto.IMessage | undefined): string {
     c.buttonsResponseMessage?.selectedButtonId ??
     c.listResponseMessage?.singleSelectReply?.selectedRowId ??
     c.templateButtonReplyMessage?.selectedId ??
+    extractInteractiveId(c) ??
     ''
   )
 }
@@ -144,6 +162,9 @@ export async function serialize(sock: WASocket, raw: WAMessage): Promise<Msg | n
     type,
     text,
     quoted,
+    mentionedJid: (ctxInfo?.mentionedJid ?? [])
+      .filter((x): x is string => Boolean(x))
+      .map((x) => jidNormalizedUser(x)),
     send,
     reply: (t) => send({ text: t }, { quoted: raw }),
     react: async (emoji) => {

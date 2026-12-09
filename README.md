@@ -42,18 +42,25 @@ src/
     database.ts         ← settings, user, statistik (SQLite)
     plugin.ts           ← tipe Command / Plugin / Ctx
   plugins/
-    afk.utility.ts      ← .afk (auto berhenti saat kirim pesan, info alasan & durasi)
+    _welcome.ts         ← stealth: welcome/goodbye otomatis saat anggota masuk/keluar (tanpa command)
+    afk.utilities.ts    ← .afk (auto berhenti saat kirim pesan, info alasan & durasi)
     audiosticker.sticker.ts ← .audiosticker (stiker bersuara, audio dari video/CDN/audio reply)
-    basic.ts            ← .menu .ping .status .server .self .help .info
+    basic.ts            ← .menu .menulist .ping .status .server .self .help .info
     brat.sticker.ts     ← .brat .bratvid (stiker teks brat statis/animasi)
+    cursor.maker.ts     ← .cursor .kursor .web2animation (situs web → animasi cursor rebuild)
     exec.owner.ts       ← $ terminal, > / => exec Baileys (khusus owner)
+    getpp.tools.ts      ← .getpp (foto profil via reply/mention/nomor)
     igreply.maker.ts    ← .igreply / .balasaninstagram (balasan story IG dari foto)
+    limit.owner.ts      ← .setlimit (limit command global / per user via reply/mention)
     mcstatus.tools.ts   ← .mcstatus (status server Minecraft Java/Bedrock)
+    plugin.owner.ts     ← .getplugin .delplugin .addplugin .checkplugin (kelola file plugin, owner)
     rvo.tools.ts        ← .rvo (alias .readviewonce)
     sticker.sticker.ts  ← .sticker / .s / .stc (gambar/GIF/WebP/video → stiker)
     tema.group.ts       ← .tema / .temagrup / .theme / .grouptheme (tema & wallpaper grup, khusus owner & bot admin)
     tourl.tools.ts      ← .tourl (upload media ke CDN → link)
     tts.tools.ts        ← .tts / .texttospeech / .ttsai (teks → audio Deepgram, pilih model)
+    upsw.group.ts       ← .upsw / .gs (unggah Group Status: teks, media, atau keduanya)
+    yhlink.utilities.ts ← .yhlink (pemendek URL via API YhLink)
 data/                   ← yhmd.db + auth.db (otomatis dibuat, jangan di-commit)
 ```
 
@@ -61,11 +68,11 @@ data/                   ← yhmd.db + auth.db (otomatis dibuat, jangan di-commit
 
 | File | Kategori | Menu |
 |---|---|---|
-| `basic.ts` | Basic | `.menu` `.ping` ... |
+| `basic.ts` | Basic | `.menu` `.menulist` `.ping` ... |
 | `rvo.tools.ts` | Tools | `.rvo` |
 | `ytdl.downloader.ts` | Downloader | `.ytdl` |
 
-Format: `<nama>.<kategori>.ts`. Tanpa kategori → nama file jadi kategori. File berawalan `_` diabaikan.
+Format: `<nama>.<kategori>.ts`. Tanpa kategori → nama file jadi kategori. File berawalan `_` adalah plugin **stealth**: tetap dimuat dan `setup()`-nya berjalan, tetapi command-nya tidak didaftarkan dan tidak muncul di menu.
 
 ## Membuat plugin
 
@@ -80,7 +87,7 @@ export default definePlugin({
       aliases: ['halo'],
       description: 'Menyapa',
       usage: 'hello [nama]',
-      // owner, group, private, admin, botAdmin, cooldown, hidden — opsional
+      // owner, group, private, admin, botAdmin, cooldown, hidden, details — opsional
       async run({ m, text }) {
         await m.reply(`Halo ${text || m.pushName || 'kak'}!`)
       }

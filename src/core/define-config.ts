@@ -17,6 +17,8 @@ export interface Messages {
   botAdminOnly: string
   /** gunakan {s} untuk sisa detik */
   cooldown: string
+  /** gunakan {limit} dan {s} */
+  limit: string
   error: string
 }
 
@@ -79,6 +81,7 @@ const DEFAULT_MESSAGES: Messages = {
   adminOnly: '⚠️ Command ini khusus admin grup.',
   botAdminOnly: '⚠️ Jadikan bot sebagai admin grup dulu.',
   cooldown: '⏳ Tunggu {s} detik lagi sebelum memakai command ini.',
+  limit: '⏳ Kuota command habis ({limit} per 10 menit). Coba lagi dalam {s} detik.',
   error: '❌ Terjadi kesalahan saat menjalankan command.'
 }
 

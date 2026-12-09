@@ -24,6 +24,8 @@ export interface Command {
   description: string
   /** contoh pemakaian tanpa prefix, mis. 'help [command]' */
   usage?: string
+  /** baris detail tambahan yang ditampilkan di '.help <command>' */
+  details?: string[]
   owner?: boolean
   group?: boolean
   private?: boolean

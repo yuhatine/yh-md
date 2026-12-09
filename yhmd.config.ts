@@ -63,6 +63,7 @@ export default defineConfig({
     adminOnly: '⚠️ Command ini khusus admin grup.',
     botAdminOnly: '⚠️ Jadikan bot sebagai admin grup dulu.',
     cooldown: '⏳ Tunggu {s} detik lagi sebelum memakai command ini.',
+    limit: '⏳ Kuota command habis ({limit} per 10 menit). Coba lagi dalam {s} detik.',
     error: '❌ Terjadi kesalahan saat menjalankan command.'
   }
 })

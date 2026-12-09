@@ -2,6 +2,7 @@ import type { WAMessage } from 'baileys'
 import { isJidBroadcast, jidNormalizedUser } from 'baileys'
 import type { Ctx } from './plugin.js'
 import { isGroupAdmin } from './groups.js'
+import { consumeLimit } from './limits.js'
 import type { Runtime } from './runtime.js'
 import { serialize } from './serialize.js'
 
@@ -67,6 +68,17 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
       return void (await m.reply(msg.cooldown.replace('{s}', String(s))))
     }
     cooldowns.set(id, Date.now() + wait)
+  }
+
+  // kuota command per user (owner bebas)
+  if (!isOwner) {
+    const quota = consumeLimit(rt.db, [m.sender, ...m.senderIds])
+    if (!quota.allowed) {
+      const wait = Math.max(1, Math.ceil((quota.resetAt - Date.now()) / 1000))
+      return void (await m.reply(
+        msg.limit.replace('{limit}', String(quota.limit)).replace('{s}', String(wait))
+      ))
+    }
   }
 
   rt.db.touchUser(m.sender, m.pushName)

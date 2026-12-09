@@ -20,7 +20,8 @@ export interface RegisteredCommand {
  * Pemuat plugin berbasis file.
  *   <nama>.ts           → kategori = nama      (basic.ts      → Basic)
  *   <nama>.<kategori>.ts → kategori = kategori  (rvo.tools.ts  → Tools)
- * File berawalan "_" diabaikan.
+ *   _<nama>.ts           → plugin stealth: tetap dimuat dan setup() jalan,
+ *                          tetapi command tidak didaftarkan & tidak di menu
  */
 export class PluginRegistry {
   private byName = new Map<string, RegisteredCommand>()
@@ -42,7 +43,7 @@ export class PluginRegistry {
 
   async load(): Promise<{ plugins: number; commands: number; errors: string[] }> {
     const files = readdirSync(this.dir).filter(
-      (f) => /\.(ts|js)$/.test(f) && !f.endsWith('.d.ts') && !f.startsWith('_')
+      (f) => /\.(ts|js)$/.test(f) && !f.endsWith('.d.ts')
     )
     const byName = new Map<string, RegisteredCommand>()
     const list: RegisteredCommand[] = []
@@ -51,6 +52,7 @@ export class PluginRegistry {
     let plugins = 0
 
     for (const file of files) {
+      const stealth = basename(file).startsWith('_')
       try {
         // query string = cache-buster supaya hot reload mengambil versi terbaru
         const mod = (await import(`${pathToFileURL(join(this.dir, file)).href}?t=${Date.now()}`)) as {
@@ -63,6 +65,12 @@ export class PluginRegistry {
         const { plugin: name, category } = PluginRegistry.parseFilename(file)
         plugins++
         loaded.push({ file, plugin })
+        if (stealth) {
+          if (plugin.commands.length) {
+            this.logger.warn(`Plugin stealth ${file} punya command; command diabaikan`)
+          }
+          continue
+        }
         for (const command of plugin.commands) {
           const entry: RegisteredCommand = { command, plugin: name, category, file }
           list.push(entry)

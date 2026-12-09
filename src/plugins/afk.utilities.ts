@@ -50,9 +50,18 @@ export function getAfk(id: string): AfkEntry | undefined {
   return store.get(id)
 }
 
+/** Simpan AFK untuk semua id yang diketahui (PN + LID). */
+export function setAfk(ids: string[], reason: string): AfkEntry {
+  const entry: AfkEntry = { reason: reason.trim() || 'Tanpa alasan', since: Date.now() }
+  for (const id of new Set(ids.filter(Boolean))) store.set(id, entry)
+  return entry
+}
+
+/** Hapus AFK (semua id milik entri yang sama) dan kembalikan datanya. */
 export function clearAfk(id: string): AfkEntry | undefined {
   const entry = store.get(id)
-  if (entry) store.delete(id)
+  if (!entry) return undefined
+  for (const [key, value] of store) if (value === entry) store.delete(key)
   return entry
 }
 
@@ -66,13 +75,13 @@ export async function handleUpsert(
 
   for (const raw of ev.messages) {
     try {
-      if (!raw.message || raw.key.fromMe) continue
+      if (!raw.message) continue
       const m = await serialize(sock, raw)
       if (!m || m.type === 'protocolMessage' || m.type === 'reactionMessage') continue
-      if (!store.has(m.sender)) continue
       if (isAfkCommand(m.text, rt.config.prefixes)) continue
 
-      const entry = clearAfk(m.sender)!
+      const entry = clearAfk(m.sender)
+      if (!entry) continue
       const name = m.pushName || m.senderNumber || 'kamu'
       await sock.sendMessage(
         m.chat,
@@ -90,7 +99,7 @@ export async function handleUpsert(
   }
 }
 
-export const __test = { store, formatDuration, isAfkCommand, handleUpsert, getAfk, clearAfk }
+export const __test = { store, formatDuration, isAfkCommand, handleUpsert, getAfk, setAfk, clearAfk }
 
 export default definePlugin({
   commands: [
@@ -105,7 +114,7 @@ export default definePlugin({
           return
         }
 
-        store.set(m.sender, { reason, since: Date.now() })
+        setAfk([m.sender, ...m.senderIds], reason)
         await m.reply(
           `😴 AFK aktif.\n📝 Alasan: ${reason}\n\nKirim pesan apa saja untuk mengakhiri AFK.`
         )

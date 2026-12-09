@@ -127,6 +127,72 @@ const self: Command = {
   }
 }
 
+const ROW_LIMIT = 10
+const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1)}…`)
+
+const menuList: Command = {
+  name: 'menulist',
+  description: 'Daftar command sebagai option list interaktif',
+  usage: 'menulist [kategori]',
+  async run({ rt, m, prefix, args }) {
+    const { config } = rt
+    const categories = rt.registry.categories()
+    const names = [...categories.keys()]
+    const filter = (args[0] ?? '').toLowerCase()
+    const category = names.find((c) => c.toLowerCase() === filter)
+
+    if (filter && !category) {
+      return void (await m.reply(`Kategori "${filter}" tidak ada.\nKategori: ${names.join(', ')}`))
+    }
+
+    let sections: { title: string; rows: { id: string; title: string; description?: string }[] }[]
+    if (!category) {
+      sections = [
+        {
+          title: 'Kategori',
+          rows: names.slice(0, ROW_LIMIT).map((c) => ({
+            id: `${prefix}menulist ${c}`,
+            title: clip(`${prefix}menulist ${c}`, 24),
+            description: `${categories.get(c)!.length} command`
+          }))
+        }
+      ]
+    } else {
+      const entries = categories.get(category)!
+      const rows = entries.slice(0, ROW_LIMIT).map((e) => ({
+        id: `${prefix}${e.command.name}`,
+        title: clip(`${prefix}${e.command.name}${e.command.owner ? ' 👑' : ''}`, 24),
+        description: clip(e.command.description, 72)
+      }))
+      if (entries.length > ROW_LIMIT) {
+        rows.push({
+          id: `${prefix}menu ${category}`,
+          title: 'Lihat teks lengkap',
+          description: `${entries.length - ROW_LIMIT} command lainnya ada di ${prefix}menu ${category}`
+        })
+      }
+      sections = [{ title: clip(category, 24), rows }]
+    }
+
+    await m.send({
+      interactive: {
+        header: { title: clip(config.bot.name, 60) },
+        body: `${greeting(config.timezone)}, ${m.pushName || 'kak'}!\nPilih opsi di bawah ini.`,
+        footer: `${capitalize(rt.mode)} • Prefix ${config.prefixes.join(' ')}`,
+        nativeFlow: {
+          buttons: [
+            {
+              type: 'single_select',
+              title: category ? 'Pilih command' : 'Pilih kategori',
+              sections
+            }
+          ]
+        }
+      }
+    })
+  }
+}
+
 const help: Command = {
   name: 'help',
   description: 'Bantuan & detail sebuah command',
@@ -155,7 +221,8 @@ const help: Command = {
         `Deskripsi: ${c.description}`,
         `Pemakaian: ${prefix}${c.usage ?? c.name}`,
         `Alias    : ${c.aliases?.length ? c.aliases.map((a) => prefix + a).join(', ') : '-'}`,
-        `Syarat   : ${flags || '-'}`
+        `Syarat   : ${flags || '-'}`,
+        ...(c.details?.length ? ['', ...c.details] : [])
       ])
     )
   }
@@ -181,4 +248,4 @@ const info: Command = {
   }
 }
 
-export default definePlugin({ commands: [menu, ping, status, server, self, help, info] })
+export default definePlugin({ commands: [menu, menuList, ping, status, server, self, help, info] })
