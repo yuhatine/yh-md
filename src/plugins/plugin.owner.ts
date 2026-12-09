@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { definePlugin, type Command, type Ctx } from '../core/plugin.js'
 import { downloadBuffer, EMPTY_MEDIA, quotedAsWAMessage } from '../core/media.js'
+import { languageForFile, languageLabel, renderCodeHtml, sendRichHtml } from '../core/rich.js'
 import type { Runtime } from '../core/runtime.js'
 import { capitalize, formatBytes } from '../core/utils.js'
 
@@ -135,10 +136,25 @@ const getPlugin: Command = {
   description: 'Ambil isi file plugin sebagai blok kode',
   usage: 'getplugin <nama_file|command>',
   owner: true,
-  async run({ rt, m, args }: Ctx) {
+  async run({ sock, rt, m, args }: Ctx) {
     const target = resolveTarget(rt, args[0] ?? '')
     if ('error' in target) return void (await m.reply(target.error))
     const code = await readFile(join(DIR, target.file), 'utf8')
+    try {
+      const language = languageForFile(target.file)
+      await sendRichHtml(sock, m.chat, {
+        title: `📄 *${target.file}*${code.length > MAX_GET ? ` (dipotong: ${MAX_GET} dari ${code.length} char)` : ''}`,
+        html: renderCodeHtml({
+          code: code.length > MAX_GET ? code.slice(0, MAX_GET) : code,
+          language,
+          meta: `${languageLabel(language)} · ${formatBytes(code.length)}`
+        }),
+        quoted: m.raw
+      })
+      return
+    } catch {
+      // gagal kirim kartu AI Rich → lanjut blok kode teks biasa
+    }
     const cut = code.length > MAX_GET
     const body = (cut ? code.slice(0, MAX_GET) : code).replace(/```/g, '``\u200b`')
     const note = /```/.test(code) ? '\n_Triple backtick di dalam kode diberi zero-width space agar blok tidak pecah._' : ''
