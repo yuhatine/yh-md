@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { PROJECT_ROOT } from './paths'
-import type { AdminJob, LogEntry, LogsData, OutboxEntry } from './types'
+import type { AdminJob, LogEntry, LogsData, MessageTargets, OutboxEntry } from './types'
 
 /** Lokasi database bot (default sama dengan paths.database di yhmd.config.ts). */
 export function botDbPath(): string {
@@ -306,5 +306,22 @@ export function listAdminJobs(limit = 50): AdminJob[] {
     })
   } finally {
     db.close()
+  }
+}
+
+/** Target kirim pesan terakhir (hasil job `list_targets`); null jika belum pernah dimuat. */
+export function listMessageTargets(): MessageTargets | null {
+  const job = listAdminJobs(100).find((j) => j.action === 'list_targets' && j.status === 'done' && j.result)
+  if (!job?.result) return null
+  try {
+    const parsed = JSON.parse(job.result) as Partial<MessageTargets>
+    return {
+      numbers: parsed.numbers ?? [],
+      groups: parsed.groups ?? [],
+      channels: parsed.channels ?? [],
+      updatedAt: parsed.updatedAt ?? job.doneAt ?? job.ts
+    }
+  } catch {
+    return null
   }
 }

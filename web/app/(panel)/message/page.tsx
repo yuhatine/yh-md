@@ -1,21 +1,22 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Megaphone, RefreshCw, Send, TriangleAlert, Wrench } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { TargetPicker } from '@/components/panel/target-picker'
 import { api } from '@/lib/client'
-import type { OutboxEntry } from '@/lib/types'
+import type { MessageTargets, OutboxEntry } from '@/lib/types'
 
 interface MessageResponse {
   dbPath: string
   running: boolean
   entries: OutboxEntry[]
+  targets: MessageTargets | null
 }
 
 const TEMPLATES = [
@@ -58,6 +59,8 @@ export default function MessagePage() {
   const [notice, setNotice] = useState('')
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const requested = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -70,11 +73,33 @@ export default function MessagePage() {
     }
   }, [])
 
+  const refreshTargets = useCallback(async () => {
+    setRefreshing(true)
+    setNotice('')
+    try {
+      await api('/api/message', { method: 'POST', body: JSON.stringify({ kind: 'refresh-targets' }) })
+      setNotice('Memuat daftar target dari akun bot…')
+      await load()
+    } catch (err) {
+      setNotice((err as Error).message)
+    } finally {
+      setRefreshing(false)
+    }
+  }, [load])
+
   useEffect(() => {
     void load()
     const timer = setInterval(() => void load(), 5000)
     return () => clearInterval(timer)
   }, [load])
+
+  // saat pertama dibuka dan target belum pernah dimuat, minta bot mengirim daftarnya sekali
+  useEffect(() => {
+    if (!requested.current && data?.running && data.targets === null) {
+      requested.current = true
+      void refreshTargets()
+    }
+  }, [data, refreshTargets])
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
@@ -122,23 +147,50 @@ export default function MessagePage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Tulis pesan</CardTitle>
-            <CardDescription>Target bisa nomor telepon atau JID, lebih dari satu dipisah koma/spasi/baris baru.</CardDescription>
+            <CardDescription>Pilih target dari nomor, grup, dan channel yang ada di akun WhatsApp bot.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={send} className="space-y-3">
               <div className="space-y-1.5">
-                <Label htmlFor="target">Target</Label>
-                <Input
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="target">Target</Label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-xs"
+                    disabled={refreshing || !data?.running}
+                    onClick={() => void refreshTargets()}
+                  >
+                    <RefreshCw className={`size-3 ${refreshing ? 'animate-spin' : ''}`} /> Muat ulang
+                  </Button>
+                </div>
+                <TargetPicker
                   id="target"
+                  targets={data?.targets ?? null}
                   value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                  placeholder="6281234567890 atau 1203630xxxx@g.us"
-                  required
+                  onChange={setTarget}
+                  disabled={!data?.targets}
+                  placeholder={data?.targets ? 'Pilih target…' : 'Daftar target belum dimuat'}
                 />
+                {target ? (
+                  <p className="truncate font-mono text-xs text-muted-foreground">target: {target}</p>
+                ) : null}
+                {data?.targets ? (
+                  <p className="text-xs text-muted-foreground">
+                    {data.targets.numbers.length} nomor · {data.targets.groups.length} grup · {data.targets.channels.length} channel
+                    {' · '}
+                    diperbarui {formatTime(data.targets.updatedAt)}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {data?.running ? 'Memuat daftar target dari bot…' : 'Jalankan bot untuk memuat daftar target.'}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="text">Pesan</Label>
@@ -166,7 +218,7 @@ export default function MessagePage() {
                   </Button>
                 ))}
                 <div className="flex-1" />
-                <Button type="submit" disabled={sending || !target.trim() || !text.trim()}>
+                <Button type="submit" className="w-full sm:w-auto" disabled={sending || !target.trim() || !text.trim()}>
                   <Send className="size-4" /> {sending ? 'Mengirim…' : 'Kirim'}
                 </Button>
               </div>
@@ -180,46 +232,67 @@ export default function MessagePage() {
             <CardDescription>Antrean dan status pengiriman oleh bot.</CardDescription>
           </CardHeader>
           <CardContent className="max-h-[32rem] overflow-y-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-36">Waktu</TableHead>
-                  <TableHead>Target</TableHead>
-                  <TableHead>Pesan</TableHead>
-                  <TableHead className="w-24 text-right">Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data?.entries.length ? (
-                  data.entries.map((entry) => (
-                    <TableRow key={entry.id}>
-                      <TableCell className="font-mono text-xs">{formatTime(entry.ts)}</TableCell>
-                      <TableCell className="max-w-40 truncate font-mono text-xs" title={entry.target}>
+            {/* HP: daftar ringkas agar tidak perlu menggeser tabel */}
+            <div className="space-y-2 sm:hidden">
+              {data?.entries.length ? (
+                data.entries.map((entry) => (
+                  <div key={entry.id} className="rounded-md border p-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 flex-1 truncate font-mono text-xs" title={entry.target}>
                         {entry.target}
-                      </TableCell>
-                      <TableCell className="max-w-56 truncate text-xs" title={entry.text}>
-                        {entry.text}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <StatusBadge entry={entry} />
+                      </p>
+                      <StatusBadge entry={entry} />
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{entry.text}</p>
+                    <p className="mt-1 text-[10px] text-muted-foreground">{formatTime(entry.ts)}</p>
+                  </div>
+                ))
+              ) : (
+                <p className="py-6 text-center text-sm text-muted-foreground">Belum ada pesan.</p>
+              )}
+            </div>
+            <div className="hidden sm:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-36">Waktu</TableHead>
+                    <TableHead>Target</TableHead>
+                    <TableHead>Pesan</TableHead>
+                    <TableHead className="w-20 text-right">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data?.entries.length ? (
+                    data.entries.map((entry) => (
+                      <TableRow key={entry.id}>
+                        <TableCell className="font-mono text-xs">{formatTime(entry.ts)}</TableCell>
+                        <TableCell className="max-w-40 truncate font-mono text-xs" title={entry.target}>
+                          {entry.target}
+                        </TableCell>
+                        <TableCell className="max-w-56 truncate text-xs" title={entry.text}>
+                          {entry.text}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <StatusBadge entry={entry} />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center text-muted-foreground">
+                        Belum ada pesan.
                       </TableCell>
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground">
-                      Belum ada pesan.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Database: <span className="font-mono">{data?.dbPath ?? '…'}</span>
+        Database: <span className="break-all font-mono">{data?.dbPath ?? '…'}</span>
       </p>
     </div>
   )

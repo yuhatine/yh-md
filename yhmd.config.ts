@@ -2,7 +2,7 @@ import { defineConfig } from './src/core/define-config.js'
 
 /**
  * Yh-MD — konfigurasi utama.
- * Semua pengaturan bot diatur di file ini.
+ * Dikelola dari panel web (Advanced Settings) atau diedit manual di sini.
  * Nomor ditulis format internasional tanpa "+" (contoh: 6281234567890).
  */
 export default defineConfig({
@@ -21,7 +21,9 @@ export default defineConfig({
   },
 
   /** Daftar owner. Pesan dari akun bot sendiri (fromMe) selalu dianggap owner. */
-  owners: [{ name: 'yhtn', number: '6282250423696' }],
+  owners: [
+    { name: 'yhtn', number: '6282250423696' }
+  ],
 
   /** Prefix command. Boleh lebih dari satu, mis. ['.', '!', '/'] */
   prefixes: ['.'],

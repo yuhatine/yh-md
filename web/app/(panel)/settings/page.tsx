@@ -1,16 +1,12 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Database,
   Download,
   KeyRound,
   RefreshCw,
-  RotateCcw,
-  Save,
   Server,
-  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -23,16 +19,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ConfigForm } from '@/components/panel/config-form'
 import { api } from '@/lib/client'
-import { languageFromPath } from '@/lib/language'
 import type { AdvancedData, PanelDbInfo } from '@/lib/types'
-
-const CodeEditor = dynamic(() => import('@/components/panel/code-editor').then((m) => m.CodeEditor), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Memuat editor…</div>
-  )
-})
 
 const ENV_ROWS = [
   { name: 'YHMD_INITIAL_PASS', desc: 'Password awal saat panel pertama kali dijalankan (default 123456).' },
@@ -58,7 +47,6 @@ export default function SettingsPage() {
   const [notice, setNotice] = useState('')
 
   const [advanced, setAdvanced] = useState<AdvancedData | null>(null)
-  const [configText, setConfigText] = useState('')
   const [output, setOutput] = useState('')
   const [busy, setBusy] = useState('')
   const [mode, setMode] = useState<'public' | 'self'>('public')
@@ -73,7 +61,6 @@ export default function SettingsPage() {
     try {
       const data = await api<AdvancedData>('/api/config')
       setAdvanced(data)
-      setConfigText(data.config)
       setMode(data.settings.find((s) => s.key === 'mode')?.value === 'self' ? 'self' : 'public')
       const l = data.settings.find((s) => s.key === 'limit:default')
       setLimit(l?.value ? String(l.value) : '')
@@ -166,7 +153,6 @@ export default function SettingsPage() {
     try {
       await api('/api/config', { method: 'POST', body: JSON.stringify(body) })
       const messages: Record<string, string> = {
-        restore: 'Config dipulihkan dari backup. Restart bot agar berlaku.',
         mode: 'Mode bot tersimpan (berlaku langsung).',
         limit: 'Limit default tersimpan (berlaku langsung).',
         delete: 'Setting dihapus.'
@@ -180,27 +166,7 @@ export default function SettingsPage() {
     }
   }
 
-  async function postConfig(kind: 'config-check' | 'config-save') {
-    setBusy(kind === 'config-check' ? 'check' : 'save')
-    setOutput('')
-    try {
-      const res = await fetch('/api/config', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind, content: configText })
-      })
-      const data = (await res.json()) as { ok?: boolean; output?: string; message?: string; error?: string }
-      setOutput(data.ok ? (data.message ?? data.output ?? 'OK') : (data.output ?? data.error ?? `HTTP ${res.status}`))
-      if (data.ok && kind === 'config-save') await loadAdvanced()
-    } catch (err) {
-      setOutput((err as Error).message)
-    } finally {
-      setBusy('')
-    }
-  }
-
   const settingsRows = advanced?.settings ?? []
-  const configDirty = advanced !== null && configText !== advanced.config
 
   return (
     <div className="space-y-6">
@@ -213,17 +179,19 @@ export default function SettingsPage() {
         <TabsList>
           <TabsTrigger value="akun">Akun</TabsTrigger>
           <TabsTrigger value="advanced">
-            <Wrench className="mr-1 size-3.5" /> Advanced Settings
+            <Wrench className="hidden size-3.5 sm:block" />
+            <span className="sm:hidden">Advanced</span>
+            <span className="hidden sm:inline">Advanced Settings</span>
           </TabsTrigger>
           {role === 'owner' ? (
             <TabsTrigger value="database">
-              <Database className="mr-1 size-3.5" /> Database
+              <Database className="hidden size-3.5 sm:block" /> Database
             </TabsTrigger>
           ) : null}
         </TabsList>
 
         <TabsContent value="akun" className="space-y-4">
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
@@ -304,58 +272,17 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="advanced" className="space-y-4">
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <ShieldCheck className="size-4 text-emerald-400" /> yhmd.config.ts
-                </CardTitle>
-                <CardDescription>
-                  Konfigurasi utama bot. Setiap simpan divalidasi TypeScript dan backup sebelumnya disimpan ke{' '}
-                  <span className="font-mono">yhmd.config.ts.bak</span>.
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {configDirty ? (
-                  <Badge variant="secondary">belum disimpan</Badge>
-                ) : (
-                  <Badge variant="outline">tersimpan</Badge>
-                )}
-                <Button size="sm" variant="outline" disabled={busy !== ''} onClick={() => void postConfig('config-check')}>
-                  <RefreshCw className={`size-4 ${busy === 'check' ? 'animate-spin' : ''}`} /> Cek
-                </Button>
-                <Button size="sm" disabled={busy !== '' || !configDirty} onClick={() => void postConfig('config-save')}>
-                  <Save className="size-4" /> Simpan
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy !== ''}
-                  onClick={() => void call('restore', { kind: 'config-restore' })}
-                >
-                  <RotateCcw className="size-4" /> Restore .bak
-                </Button>
-                <Button size="sm" variant="ghost" disabled={busy !== ''} onClick={() => setConfigText(advanced?.config ?? '')}>
-                  Reset editor
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="h-[30rem] overflow-hidden rounded-md border">
-                <CodeEditor value={configText} language={languageFromPath('yhmd.config.ts')} onChange={setConfigText} />
-              </div>
-              {output ? (
-                <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-2 text-xs">
-                  {output}
-                </pre>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
-                Perubahan config baru berlaku setelah bot di-restart (Dashboard → Restart).
-              </p>
-            </CardContent>
-          </Card>
+          {advanced ? (
+            <ConfigForm initial={advanced.values} configError={advanced.configError} onSaved={loadAdvanced} />
+          ) : (
+            <Card>
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                Memuat konfigurasi…
+              </CardContent>
+            </Card>
+          )}
 
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
@@ -366,7 +293,7 @@ export default function SettingsPage() {
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
                   <Label>Mode bot</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={mode === 'self' ? 'default' : 'secondary'}>{mode}</Badge>
                     <Button
                       size="sm"
@@ -394,12 +321,12 @@ export default function SettingsPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="adv-limit">Limit command default (per 10 menit)</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Input
                       id="adv-limit"
                       type="number"
                       min={1}
-                      className="w-32"
+                      className="w-24 sm:w-32"
                       value={limit}
                       onChange={(e) => setLimit(e.target.value)}
                     />
@@ -424,7 +351,7 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
                 <p>
-                  Database bot: <span className="font-mono text-foreground">{advanced?.dbPath ?? '…'}</span>
+                  Database bot: <span className="break-all font-mono text-foreground">{advanced?.dbPath ?? '…'}</span>
                 </p>
                 <p>
                   Config: <span className="font-mono text-foreground">~/yh-md/yhmd.config.ts</span>
@@ -549,7 +476,7 @@ export default function SettingsPage() {
                       id="db-import"
                       type="file"
                       accept=".db,application/x-sqlite3,application/vnd.sqlite3"
-                      className="max-w-72"
+                      className="max-w-full sm:max-w-72"
                       onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
                     />
                     <Button size="sm" disabled={!importFile || dbBusy !== ''} onClick={() => void importDb()}>

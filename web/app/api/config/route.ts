@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { errorMessage, fail, guard } from '@/lib/api'
 import { botDbPath, listSettings, writeSetting } from '@/lib/botdb'
-import { readBotConfig, restoreBotConfig, saveBotConfig, checkConfig } from '@/lib/config-file'
+import { readConfigValues, restoreBotConfig, saveConfigValues } from '@/lib/config-file'
+import type { BotConfigValues } from '@/lib/types'
 
 /** Key settings yang boleh diubah dari Advanced Settings (selain ban/welcome). */
 const EDITABLE = new Set(['mode', 'limit:default'])
@@ -25,13 +26,13 @@ export async function GET() {
   const denied = await guard('settings')
   if (denied) return denied
   try {
-    const config = await readBotConfig()
+    const { values, error } = await readConfigValues()
     const settings: SettingRow[] = listSettings('').map((s) => ({
       key: s.key,
       value: s.value,
       category: categorize(s.key)
     }))
-    return NextResponse.json({ dbPath: botDbPath(), config, settings })
+    return NextResponse.json({ dbPath: botDbPath(), values, configError: error, settings })
   } catch (err) {
     return fail(errorMessage(err), 500)
   }
@@ -46,14 +47,9 @@ export async function POST(req: Request) {
 
   try {
     switch (body.kind) {
-      case 'config-check': {
-        const content = typeof body.content === 'string' ? body.content : ''
-        const result = await checkConfig(content)
-        return NextResponse.json(result, { status: result.ok ? 200 : 422 })
-      }
       case 'config-save': {
-        const content = typeof body.content === 'string' ? body.content : ''
-        const result = await saveBotConfig(content)
+        const values = (body.values ?? {}) as BotConfigValues
+        const result = await saveConfigValues(values)
         if (!result.ok) return NextResponse.json(result, { status: 422 })
         return NextResponse.json({ ...result, message: 'Config tersimpan. Restart bot agar berlaku.' })
       }

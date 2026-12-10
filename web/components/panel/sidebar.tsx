@@ -18,17 +18,35 @@ import { Button } from '@/components/ui/button'
 import { canAccess, type Scope } from '@/lib/scopes'
 import { cn } from '@/lib/utils'
 
-const NAV: { href: string; label: string; icon: typeof Bot; scope: Scope }[] = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard, scope: 'dashboard' },
-  { href: '/files', label: 'File Browser', icon: FolderTree, scope: 'files' },
-  { href: '/terminal', label: 'Terminal', icon: SquareTerminal, scope: 'terminal' },
-  { href: '/logs', label: 'Log Command', icon: ScrollText, scope: 'logs' },
-  { href: '/message', label: 'Kirim Pesan', icon: Send, scope: 'message' },
-  { href: '/admin', label: 'Admin Control', icon: ShieldCheck, scope: 'admin' },
-  { href: '/users', label: 'Sub-user', icon: UserCog, scope: 'users' },
-  { href: '/settings', label: 'Pengaturan', icon: Settings, scope: 'settings' }
+const NAV: { href: string; label: string; short: string; icon: typeof Bot; scope: Scope }[] = [
+  { href: '/', label: 'Dashboard', short: 'Dashboard', icon: LayoutDashboard, scope: 'dashboard' },
+  { href: '/files', label: 'File Browser', short: 'Files', icon: FolderTree, scope: 'files' },
+  { href: '/terminal', label: 'Terminal', short: 'Terminal', icon: SquareTerminal, scope: 'terminal' },
+  { href: '/logs', label: 'Log Command', short: 'Log', icon: ScrollText, scope: 'logs' },
+  { href: '/message', label: 'Kirim Pesan', short: 'Pesan', icon: Send, scope: 'message' },
+  { href: '/admin', label: 'Admin Control', short: 'Admin', icon: ShieldCheck, scope: 'admin' },
+  { href: '/users', label: 'Sub-user', short: 'Sub-user', icon: UserCog, scope: 'users' },
+  { href: '/settings', label: 'Pengaturan', short: 'Setelan', icon: Settings, scope: 'settings' }
 ]
 
+function useLogout() {
+  const router = useRouter()
+  return async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    router.replace('/login')
+    router.refresh()
+  }
+}
+
+function useNav(role: 'owner' | 'sub', scopes: string[]) {
+  const pathname = usePathname()
+  return NAV.filter((item) => canAccess(role, scopes, item.scope)).map((item) => ({
+    ...item,
+    active: item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
+  }))
+}
+
+/** Sidebar tetap untuk layar md ke atas. */
 export function Sidebar({
   username,
   role,
@@ -38,20 +56,14 @@ export function Sidebar({
   role: 'owner' | 'sub'
   scopes: string[]
 }) {
-  const pathname = usePathname()
-  const router = useRouter()
-
-  async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' })
-    router.replace('/login')
-    router.refresh()
-  }
+  const items = useNav(role, scopes)
+  const logout = useLogout()
 
   return (
-    <aside className="sticky top-0 flex h-dvh w-16 shrink-0 flex-col border-r bg-card/40 md:w-56">
-      <div className="flex h-14 items-center gap-2 border-b px-3 md:px-4">
+    <aside className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col border-r bg-card/40 md:flex lg:w-56">
+      <div className="flex h-14 items-center justify-center gap-2 border-b px-3 lg:justify-start lg:px-4">
         <Bot className="size-5 shrink-0 text-emerald-400" />
-        <div className="hidden min-w-0 md:block">
+        <div className="hidden min-w-0 lg:block">
           <p className="truncate text-sm font-semibold">Yh-MD Panel</p>
           <p className="truncate text-[11px] text-muted-foreground">
             @{username} · {role === 'owner' ? 'owner' : 'sub-user'}
@@ -59,34 +71,80 @@ export function Sidebar({
         </div>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto p-2">
-        {NAV.filter((item) => canAccess(role, scopes, item.scope)).map(({ href, label, icon: Icon }) => {
-          const active = href === '/' ? pathname === '/' : pathname.startsWith(href)
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={cn(
-                'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-                active && 'bg-accent font-medium text-foreground'
-              )}
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="hidden md:inline">{label}</span>
-            </Link>
-          )
-        })}
+        {items.map(({ href, label, icon: Icon, active }) => (
+          <Link
+            key={href}
+            href={href}
+            title={label}
+            className={cn(
+              'flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:justify-start',
+              active && 'bg-accent font-medium text-foreground'
+            )}
+          >
+            <Icon className="size-4 shrink-0" />
+            <span className="hidden lg:inline">{label}</span>
+          </Link>
+        ))}
       </nav>
       <div className="border-t p-2">
         <Button
           variant="ghost"
           size="sm"
-          className="w-full justify-start gap-2 text-muted-foreground"
+          className="w-full justify-center gap-2 text-muted-foreground lg:justify-start"
           onClick={logout}
         >
           <LogOut className="size-4" />
-          <span className="hidden md:inline">Keluar</span>
+          <span className="hidden lg:inline">Keluar</span>
         </Button>
       </div>
     </aside>
+  )
+}
+
+/** Bar atas ringkas untuk HP: brand, user, dan tombol keluar. */
+export function MobileTopBar({
+  username,
+  role
+}: {
+  username: string
+  role: 'owner' | 'sub'
+}) {
+  const logout = useLogout()
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur md:hidden">
+      <Bot className="size-5 shrink-0 text-emerald-400" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">Yh-MD Panel</p>
+        <p className="truncate text-[11px] text-muted-foreground">
+          @{username} · {role === 'owner' ? 'owner' : 'sub-user'}
+        </p>
+      </div>
+      <Button variant="ghost" size="icon" aria-label="Keluar" onClick={logout}>
+        <LogOut className="size-4" />
+      </Button>
+    </header>
+  )
+}
+
+/** Navigasi bawah untuk HP (bukan sidebar yang memakan lebar layar). */
+export function MobileNav({ role, scopes }: { role: 'owner' | 'sub'; scopes: string[] }) {
+  const items = useNav(role, scopes)
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:flex sm:h-16 sm:items-stretch sm:gap-0.5 md:hidden">
+      {items.map(({ href, short, icon: Icon, active }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-label={short}
+          className={cn(
+            'flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-2 text-[10px] leading-none text-muted-foreground transition-colors sm:min-w-16 sm:flex-1 sm:gap-1 sm:px-1.5 sm:py-1',
+            active ? 'bg-accent font-medium text-foreground' : 'hover:bg-accent/60 hover:text-foreground'
+          )}
+        >
+          <Icon className="size-5 shrink-0" />
+          <span className="max-w-full truncate">{short}</span>
+        </Link>
+      ))}
+    </nav>
   )
 }

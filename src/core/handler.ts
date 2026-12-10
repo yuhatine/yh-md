@@ -26,7 +26,12 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
   const { config } = rt
 
   const chat = raw.key.remoteJid
-  if (!chat || isJidBroadcast(chat) || chat.endsWith('@newsletter')) return
+  if (!chat) return
+
+  // catat semua chat yang dilihat bot (termasuk channel) untuk daftar target di panel
+  rt.db.touchChat(chat, raw.pushName ?? null)
+
+  if (isJidBroadcast(chat) || chat.endsWith('@newsletter')) return
 
   const m = await serialize(sock, raw)
   if (!m || m.type === 'protocolMessage' || m.type === 'reactionMessage') return

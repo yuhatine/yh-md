@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { errorMessage, fail, guard } from '@/lib/api'
 import { isRunning } from '@/lib/bot'
-import { botDbPath, enqueueMessages, listOutbox } from '@/lib/botdb'
+import { botDbPath, enqueueAdminJob, enqueueMessages, listMessageTargets, listOutbox } from '@/lib/botdb'
 
 export async function GET(req: Request) {
   const denied = await guard('message')
@@ -12,7 +12,8 @@ export async function GET(req: Request) {
     return NextResponse.json({
       dbPath: botDbPath(),
       running: await isRunning(),
-      entries: listOutbox(limit)
+      entries: listOutbox(limit),
+      targets: listMessageTargets()
     })
   } catch (err) {
     return fail(errorMessage(err), 500)
@@ -23,7 +24,22 @@ export async function POST(req: Request) {
   const denied = await guard('message')
   if (denied) return denied
 
-  const body = (await req.json().catch(() => null)) as { target?: unknown; text?: unknown } | null
+  const body = (await req.json().catch(() => null)) as {
+    kind?: unknown
+    target?: unknown
+    text?: unknown
+  } | null
+
+  // minta bot memuat ulang daftar target (nomor, grup, channel) dari akun WhatsApp-nya
+  if (body?.kind === 'refresh-targets') {
+    try {
+      const id = enqueueAdminJob('list_targets', {})
+      return NextResponse.json({ ok: true, id })
+    } catch (err) {
+      return fail(errorMessage(err), 500)
+    }
+  }
+
   const rawTargets = typeof body?.target === 'string' ? body.target : ''
   const text = typeof body?.text === 'string' ? body.text : ''
 
@@ -35,7 +51,7 @@ export async function POST(req: Request) {
         .filter(Boolean)
     )
   ]
-  if (!targets.length) return fail('Target wajib diisi (nomor atau JID).')
+  if (!targets.length) return fail('Target wajib dipilih.')
   if (!text.trim()) return fail('Pesan tidak boleh kosong.')
   if (text.length > 4000) return fail('Pesan maksimal 4000 karakter.')
 

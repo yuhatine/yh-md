@@ -39,10 +39,10 @@ Contoh: `YHMD_INITIAL_PASS=rahasia npm run start`
 - **File Browser** — jelajah folder proyek; editor Monaco multi tab (buka beberapa file sekaligus), penanda belum disimpan, peringatan saat menutup tab kotor, swap yang bisa dipulihkan setelah reload (mirip Neovim), buat file/folder. Semua path dibatasi di dalam root proyek.
 - **Terminal** — xterm.js yang membaca snapshot pane tmux dan mengirim input (Enter, Ctrl+C, panah, teks) ke sesi bot.
 - **Log Command** — riwayat pemakaian command/plugin dari tabel `command_log` di database bot, plus statistik all-time.
-- **Kirim Pesan** — kirim pengumuman/peringatan/pesan apa pun sebagai bot lewat antrean `outbox` (diproses bot tiap 2 detik selama bot berjalan).
+- **Kirim Pesan** — kirim pengumuman/peringatan/pesan apa pun sebagai bot lewat antrean `outbox` (diproses bot tiap 2 detik selama bot berjalan). Target dipilih lewat dropdown kustom inline (bukan `<select>` bawaan browser): pencarian nama/ID, chip filter grup/channel/nomor, navigasi keyboard (↑↓, Enter, Esc), dan menutup saat klik di luar.
 - **Admin Control** — daftar grup & anggota, kick / tambah / promote / demote lewat antrean `admin_jobs`; atur mode bot, limit default, dan ban/unban user langsung dari panel.
 - **Sub-user** — akun panel tambahan dengan scope per fitur (dashboard, files, terminal, logs, message, admin, users, settings). Scope dipilih saat membuat akun dan bisa diedit kapan saja; sub-user nonaktif tidak bisa login.
-- **Pengaturan** — akun panel (ganti password sendiri), ENV yang didukung, **Advanced Settings**: editor Monaco untuk `yhmd.config.ts` (cek TypeScript, simpan dengan backup `.bak`, restore), pengaturan runtime (mode bot, limit default), serta daftar seluruh isi tabel `settings` yang bisa dihapus; dan tab **Database** (khusus owner): info `panel.db`, ekspor `.db` kapan saja, impor dengan validasi, backup otomatis `.pre-import`.
+- **Pengaturan** — akun panel (ganti password sendiri), ENV yang didukung, **Advanced Settings**: form UI untuk seluruh opsi `yhmd.config.ts` (validasi TypeScript saat simpan, backup `.bak`, restore), pengaturan runtime (mode bot, limit default), serta daftar seluruh isi tabel `settings` yang bisa dihapus; dan tab **Database** (khusus owner): info `panel.db`, ekspor `.db` kapan saja, impor dengan validasi, backup otomatis `.pre-import`.
 
 ## Catatan keamanan
 

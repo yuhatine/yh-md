@@ -1,4 +1,5 @@
 import type { GroupMetadata, ParticipantAction } from 'baileys'
+import { jidNormalizedUser } from 'baileys'
 import type { AdminJobRow } from './database.js'
 import type { Runtime } from './runtime.js'
 
@@ -42,6 +43,45 @@ export async function runAdminJob(rt: Runtime, job: AdminJobRow): Promise<string
           id: (pt as { id?: string }).id ?? '',
           admin: (pt as { admin?: string | null }).admin ?? null
         }))
+      })
+    }
+    case 'list_targets': {
+      // target kirim pesan = yang benar-benar ada di akun bot: grup (live),
+      // nomor yang pernah berinteraksi, dan channel yang pernah dilihat.
+      const own = sock.user?.id ? jidNormalizedUser(sock.user.id) : null
+
+      const all = (await sock.groupFetchAllParticipating()) as Record<string, GroupMetadata>
+      const groups = Object.values(all)
+        .map((g) => ({ id: g.id, name: g.subject }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+
+      const numbers = new Map<string, string | null>()
+      for (const c of rt.db.listChats('user')) numbers.set(c.jid, c.name)
+      for (const u of rt.db.listUserContacts()) if (!numbers.has(u.jid)) numbers.set(u.jid, u.name)
+      if (own) numbers.delete(own)
+
+      const channels = await Promise.all(
+        rt.db.listChats('channel').map(async (c) => {
+          let name = c.name
+          if (!name) {
+            try {
+              const meta = await sock.newsletterMetadata('jid', c.jid)
+              name = meta?.name ?? null
+            } catch {
+              name = null
+            }
+          }
+          return { id: c.jid, name }
+        })
+      )
+
+      return JSON.stringify({
+        numbers: [...numbers.entries()]
+          .map(([id, name]) => ({ id, name }))
+          .sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id)),
+        groups,
+        channels,
+        updatedAt: Date.now()
       })
     }
     default:

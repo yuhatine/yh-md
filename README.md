@@ -37,17 +37,54 @@ log command, kirim pesan sebagai bot, admin control, sub-user dengan scope, dan 
 (termasuk `yhmd.config.ts` dan ekspor/impor database panel). Kodenya ada di `web/` — lihat
 [`web/README.md`](web/README.md). Default berjalan di `http://localhost:7710`.
 
-| Login | Dashboard |
+### Screenshot
+
+<details open>
+<summary><b>🖥️ Desktop (1440 px)</b></summary>
+
+| **Login** | **Dashboard** |
 | --- | --- |
-| ![Login panel](docs/panel/login.png) | ![Dashboard](docs/panel/dashboard.png) |
+| ![Login panel](docs/panel/desktop/login.png) | ![Dashboard](docs/panel/desktop/dashboard.png) |
 | **File Browser** | **Terminal** |
-| ![File Browser](docs/panel/files.png) | ![Terminal](docs/panel/terminal.png) |
+| ![File Browser](docs/panel/desktop/files.png) | ![Terminal](docs/panel/desktop/terminal.png) |
 | **Log Command** | **Kirim Pesan** |
-| ![Log Command](docs/panel/logs.png) | ![Kirim Pesan](docs/panel/message.png) |
+| ![Log Command](docs/panel/desktop/logs.png) | ![Kirim Pesan](docs/panel/desktop/message.png) |
 | **Sub-user** | **Advanced Settings** |
-| ![Sub-user](docs/panel/users.png) | ![Advanced Settings](docs/panel/settings-advanced.png) |
+| ![Sub-user](docs/panel/desktop/users.png) | ![Advanced Settings](docs/panel/desktop/settings-advanced.png) |
 | **Database panel** | |
-| ![Database panel](docs/panel/settings-database.png) | |
+| ![Database panel](docs/panel/desktop/settings-database.png) | |
+
+</details>
+
+<details>
+<summary><b>💻 Tablet (768 px)</b></summary>
+
+| **Login** | **Dashboard** |
+| --- | --- |
+| <img src="docs/panel/tablet/login.png" width="360" alt="Login panel tablet"> | <img src="docs/panel/tablet/dashboard.png" width="360" alt="Dashboard tablet"> |
+| **File Browser** | **Terminal** |
+| <img src="docs/panel/tablet/files.png" width="360" alt="File Browser tablet"> | <img src="docs/panel/tablet/terminal.png" width="360" alt="Terminal tablet"> |
+| **Log Command** | **Kirim Pesan** |
+| <img src="docs/panel/tablet/logs.png" width="360" alt="Log Command tablet"> | <img src="docs/panel/tablet/message.png" width="360" alt="Kirim Pesan tablet"> |
+| **Sub-user** | **Advanced Settings** |
+| <img src="docs/panel/tablet/users.png" width="360" alt="Sub-user tablet"> | <img src="docs/panel/tablet/settings-advanced.png" width="360" alt="Advanced Settings tablet"> |
+| **Database panel** | |
+| <img src="docs/panel/tablet/settings-database.png" width="360" alt="Database panel tablet"> | |
+
+</details>
+
+<details>
+<summary><b>📱 HP (390 px)</b></summary>
+
+| **Login** | **Dashboard** | **File Browser** |
+| --- | --- | --- |
+| <img src="docs/panel/mobile/login.png" width="200" alt="Login panel HP"> | <img src="docs/panel/mobile/dashboard.png" width="200" alt="Dashboard HP"> | <img src="docs/panel/mobile/files.png" width="200" alt="File Browser HP"> |
+| **Terminal** | **Log Command** | **Kirim Pesan** |
+| <img src="docs/panel/mobile/terminal.png" width="200" alt="Terminal HP"> | <img src="docs/panel/mobile/logs.png" width="200" alt="Log Command HP"> | <img src="docs/panel/mobile/message.png" width="200" alt="Kirim Pesan HP"> |
+| **Sub-user** | **Advanced Settings** | **Database panel** |
+| <img src="docs/panel/mobile/users.png" width="200" alt="Sub-user HP"> | <img src="docs/panel/mobile/settings-advanced.png" width="200" alt="Advanced Settings HP"> | <img src="docs/panel/mobile/settings-database.png" width="200" alt="Database panel HP"> |
+
+</details>
 
 ## Struktur
 

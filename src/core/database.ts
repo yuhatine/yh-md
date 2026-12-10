@@ -43,6 +43,13 @@ export interface AdminJobRow {
 /** Batas riwayat job admin yang disimpan (yang masih pending tidak dipangkas). */
 export const ADMIN_JOB_LIMIT = 1000
 
+/** Chat yang pernah dilihat bot (nomor, grup, channel) untuk daftar target di panel. */
+export interface KnownChat {
+  jid: string
+  name: string | null
+  lastSeen: number
+}
+
 /** Database aplikasi (settings, user, statistik command). */
 export class AppDatabase {
   readonly raw: Sqlite.Database
@@ -62,6 +69,9 @@ export class AppDatabase {
   private readonly pendingJobStmt: Sqlite.Statement
   private readonly finishJobStmt: Sqlite.Statement
   private readonly pruneJobStmt: Sqlite.Statement
+  private readonly touchChatStmt: Sqlite.Statement
+  private readonly listChatsStmt: Sqlite.Statement
+  private readonly listUsersStmt: Sqlite.Statement
 
   constructor(file: string) {
     this.raw = new Sqlite(file)
@@ -115,6 +125,14 @@ export class AppDatabase {
         done_at INTEGER
       );
       CREATE INDEX IF NOT EXISTS idx_admin_jobs_status ON admin_jobs(status);
+      CREATE TABLE IF NOT EXISTS known_chats (
+        jid        TEXT PRIMARY KEY,
+        kind       TEXT NOT NULL,
+        name       TEXT,
+        first_seen INTEGER NOT NULL,
+        last_seen  INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_known_chats_kind ON known_chats(kind);
     `)
     this.getSettingStmt = this.raw.prepare('SELECT value FROM settings WHERE key = ?')
     this.setSettingStmt = this.raw.prepare(
@@ -153,6 +171,17 @@ export class AppDatabase {
     )
     this.pruneJobStmt = this.raw.prepare(
       "DELETE FROM admin_jobs WHERE status != 'pending' AND id <= (SELECT MAX(id) FROM admin_jobs) - ?"
+    )
+    this.touchChatStmt = this.raw.prepare(`
+      INSERT INTO known_chats(jid, kind, name, first_seen, last_seen) VALUES(?, ?, ?, ?, ?)
+      ON CONFLICT(jid) DO UPDATE SET kind = excluded.kind,
+        name = COALESCE(excluded.name, known_chats.name), last_seen = excluded.last_seen
+    `)
+    this.listChatsStmt = this.raw.prepare(
+      'SELECT jid, name, last_seen FROM known_chats WHERE kind = ? ORDER BY last_seen DESC LIMIT ?'
+    )
+    this.listUsersStmt = this.raw.prepare(
+      "SELECT jid, name FROM users WHERE jid LIKE '%@s.whatsapp.net' ORDER BY last_seen DESC LIMIT ?"
     )
   }
 
@@ -198,6 +227,28 @@ export class AppDatabase {
 
   markMessage(id: number, status: 'sent' | 'failed', error?: string | null): void {
     this.markOutboxStmt.run(status, Date.now(), error ?? null, id)
+  }
+
+  /** Catat chat yang dilihat bot (dipakai untuk daftar target kirim pesan di panel). */
+  touchChat(jid: string, name?: string | null): void {
+    const kind = jid.endsWith('@g.us')
+      ? 'group'
+      : jid.endsWith('@newsletter')
+        ? 'channel'
+        : jid.endsWith('@s.whatsapp.net') || jid.endsWith('@lid')
+          ? 'user'
+          : 'other'
+    const now = Date.now()
+    this.touchChatStmt.run(jid, kind, name ?? null, now, now)
+  }
+
+  listChats(kind: 'user' | 'group' | 'channel', limit = 500): KnownChat[] {
+    return this.listChatsStmt.all(kind, limit) as KnownChat[]
+  }
+
+  /** Nomor yang pernah berinteraksi (dari tabel users) sebagai pelengkap known_chats. */
+  listUserContacts(limit = 500): { jid: string; name: string | null }[] {
+    return this.listUsersStmt.all(limit) as { jid: string; name: string | null }[]
   }
 
   /** Antrekan job admin (dibaca & dieksekusi bot). */

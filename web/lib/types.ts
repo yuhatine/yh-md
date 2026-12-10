@@ -98,6 +98,20 @@ export interface AdminJob {
   doneAt: number | null
 }
 
+/** Satu target kirim pesan (nomor, grup, atau channel) dari akun WhatsApp bot. */
+export interface MessageTarget {
+  id: string
+  name: string | null
+}
+
+/** Daftar target kirim pesan yang dikirim bot lewat job admin `list_targets`. */
+export interface MessageTargets {
+  numbers: MessageTarget[]
+  groups: MessageTarget[]
+  channels: MessageTarget[]
+  updatedAt: number
+}
+
 export interface GroupSummary {
   id: string
   subject: string
@@ -138,10 +152,36 @@ export interface AdvancedSettingRow {
   category: 'runtime' | 'ban' | 'welcome' | 'goodbye' | 'limit' | 'other'
 }
 
+/** Nilai yhmd.config.ts yang ditampilkan sebagai form UI di Advanced Settings. */
+export interface BotConfigValues {
+  bot: { name: string; number: string }
+  pairing: { type: 'qr' | 'code'; customCode: string }
+  owners: { name: string; number: string }[]
+  prefixes: string[]
+  mode: 'public' | 'self'
+  cooldownMs: number
+  timezone: string
+  autoRead: boolean
+  alwaysOnline: boolean
+  notifyOwnerOnStart: boolean
+  welcome: boolean
+  goodbye: boolean
+  hotReload: boolean
+  browser: { platform: 'ubuntu' | 'macOS' | 'windows' | 'baileys'; name: string }
+  /** kosong = otomatis */
+  waVersion: string
+  logLevel: string
+  baileysLogLevel: string
+  paths: { database: string; auth: string }
+  messages: Record<string, string>
+}
+
 /** Data halaman Advanced Settings. */
 export interface AdvancedData {
   dbPath: string
-  config: string
+  values: BotConfigValues
+  /** terisi jika yhmd.config.ts tidak bisa dibaca otomatis (mis. berisi ekspresi kode) */
+  configError: string | null
   settings: AdvancedSettingRow[]
 }
 
