@@ -223,7 +223,7 @@ export default function SettingsPage() {
                       autoComplete="new-password"
                       value={next}
                       onChange={(e) => setNext(e.target.value)}
-                      minLength={4}
+                      minLength={8}
                       required
                     />
                   </div>
@@ -235,7 +235,7 @@ export default function SettingsPage() {
                       autoComplete="new-password"
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}
-                      minLength={4}
+                      minLength={8}
                       required
                     />
                   </div>

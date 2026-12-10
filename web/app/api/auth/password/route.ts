@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { changeOwnPassword } from '@/lib/auth'
+import { changeOwnPassword, MIN_PASSWORD_LENGTH } from '@/lib/auth'
 import { currentUser, fail, guard } from '@/lib/api'
 
 export async function POST(req: Request) {
@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const current = typeof body?.current === 'string' ? body.current : ''
   const next = typeof body?.next === 'string' ? body.next : ''
   if (!current || !next) return fail('Password lama dan baru wajib diisi.')
-  if (next.length < 4) return fail('Password baru minimal 4 karakter.')
+  if (next.length < MIN_PASSWORD_LENGTH) return fail(`Password baru minimal ${MIN_PASSWORD_LENGTH} karakter.`)
 
   const user = await currentUser()
   if (!user) return fail('Unauthorized', 401)

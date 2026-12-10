@@ -215,7 +215,7 @@ export default function UsersPage() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  minLength={4}
+                  minLength={8}
                   required
                 />
               </div>
@@ -356,7 +356,7 @@ export default function UsersPage() {
                 autoComplete="new-password"
                 value={editing?.password ?? ''}
                 onChange={(e) => setEditing((ed) => (ed ? { ...ed, password: e.target.value } : ed))}
-                minLength={4}
+                minLength={8}
               />
             </div>
           </div>

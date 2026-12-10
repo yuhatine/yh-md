@@ -47,6 +47,8 @@ Contoh: `YHMD_INITIAL_PASS=rahasia npm run start`
 ## Catatan keamanan
 
 - Semua API butuh sesi login (cookie HttpOnly, ditandatangani HMAC).
+- Password owner (termasuk password awal dari ENV) dan sub-user disimpan sebagai hash **scrypt** dengan salt acak 32 byte per akun. Parameter scrypt ikut tersimpan di hash (`scrypt$N$r$p$...`), dan hash format lama otomatis di-upgrade saat login berikutnya.
+- Login dibatasi: 5 percobaan gagal memblokir sementara (30 detik, berlipat ganda sampai 15 menit). Password baru minimal 8 karakter.
 - Ekspor/impor database panel hanya untuk owner (berisi hash password & secret sesi).
 - Kill PID hanya diizinkan untuk proses turunan pane tmux bot, bukan proses sembarang.
 - File browser tidak bisa keluar dari `YHMD_PROJECT_ROOT`.
