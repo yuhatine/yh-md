@@ -1,10 +1,22 @@
 import { NextResponse } from 'next/server'
-import { getSession } from './auth'
+import { getSessionUser, type SessionUser } from './auth'
+import type { Scope } from './scopes'
 
-/** Null kalau login, selain itu response 401 siap dikembalikan. */
-export async function guard(): Promise<NextResponse | null> {
-  const user = await getSession()
+/** User sesi aktif (owner atau sub-user), null kalau belum login. */
+export async function currentUser(): Promise<SessionUser | null> {
+  return getSessionUser()
+}
+
+/**
+ * Null kalau boleh lanjut, selain itu response 401/403 siap dikembalikan.
+ * `scope` opsional: sub-user wajib punya scope tersebut; owner selalu boleh.
+ */
+export async function guard(scope?: Scope): Promise<NextResponse | null> {
+  const user = await currentUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (scope && user.role !== 'owner' && !user.scopes.includes(scope)) {
+    return NextResponse.json({ error: `Akses ditolak: butuh scope "${scope}".` }, { status: 403 })
+  }
   return null
 }
 

@@ -8,7 +8,7 @@ const box = (title: string, lines: string[]) =>
 const menu: Command = {
   name: 'menu',
   description: 'Tampilkan daftar command',
-  usage: 'menu [kategori]',
+  usage: 'menu [kategori|all]',
   async run({ rt, m, prefix, text }) {
     const { config } = rt
     const categories = rt.registry.categories()
@@ -21,9 +21,24 @@ const menu: Command = {
       `Uptime : ${formatDuration(rt.uptime)}`
     ])
 
+    // Tanpa argumen: ringkas, hanya daftar kategori.
+    if (!filter) {
+      const lines = [...categories].map(
+        ([category, entries]) => `• ${prefix}menu ${category.toLowerCase()}  (${entries.length} command)`
+      )
+      await m.reply(
+        [
+          header,
+          box('Kategori', lines),
+          `_Ketik ${prefix}menu <kategori> untuk membuka satu kategori, atau ${prefix}menu all untuk semua command._`
+        ].join('\n\n')
+      )
+      return
+    }
+
     const blocks: string[] = []
     for (const [category, entries] of categories) {
-      if (filter && category.toLowerCase() !== filter) continue
+      if (filter !== 'all' && category.toLowerCase() !== filter) continue
       blocks.push(
         box(
           category,
@@ -33,7 +48,7 @@ const menu: Command = {
     }
 
     if (blocks.length === 0) {
-      const names = [...categories.keys()].join(', ')
+      const names = [...categories.keys()].map((c) => `${prefix}menu ${c.toLowerCase()}`).join(', ')
       return void (await m.reply(`Kategori "${filter}" tidak ada.\nKategori: ${names}`))
     }
 

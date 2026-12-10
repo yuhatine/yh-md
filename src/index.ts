@@ -1,11 +1,13 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { startAdminJobs } from './core/admin-jobs.js'
 import { AppDatabase } from './core/database.js'
 import { createAuthStore } from './core/auth-store.js'
 import { config } from './core/config.js'
 import { connect } from './core/connection.js'
 import { GroupCache } from './core/groups.js'
 import { createLogger } from './core/logger.js'
+import { startOutbox } from './core/outbox.js'
 import { PluginRegistry } from './core/registry.js'
 import { Runtime } from './core/runtime.js'
 import { readPackageInfo } from './core/utils.js'
@@ -47,6 +49,8 @@ async function main() {
   process.on('unhandledRejection', (err) => logger.error({ err }, 'unhandledRejection'))
   process.on('uncaughtException', (err) => logger.error({ err }, 'uncaughtException'))
 
+  startOutbox(rt)
+  startAdminJobs(rt)
   await connect(rt)
 }
 

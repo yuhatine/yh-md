@@ -3,7 +3,7 @@ import { errorMessage, fail, guard } from '@/lib/api'
 import { deletePath, readTextFile, writeTextFile } from '@/lib/files'
 
 export async function GET(req: Request) {
-  const denied = await guard()
+  const denied = await guard('files')
   if (denied) return denied
   const path = new URL(req.url).searchParams.get('path') ?? ''
   if (!path) return fail('Path wajib diisi.')
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const denied = await guard()
+  const denied = await guard('files')
   if (denied) return denied
   const body = (await req.json().catch(() => null)) as { path?: unknown; content?: unknown } | null
   const path = typeof body?.path === 'string' ? body.path : ''
@@ -30,7 +30,7 @@ export async function PUT(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const denied = await guard()
+  const denied = await guard('files')
   if (denied) return denied
   const path = new URL(req.url).searchParams.get('path') ?? ''
   if (!path) return fail('Path wajib diisi.')

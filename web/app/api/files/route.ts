@@ -3,7 +3,7 @@ import { errorMessage, fail, guard } from '@/lib/api'
 import { createFile, deletePath, listDir, makeDir, renamePath } from '@/lib/files'
 
 export async function GET(req: Request) {
-  const denied = await guard()
+  const denied = await guard('files')
   if (denied) return denied
   const path = new URL(req.url).searchParams.get('path') ?? ''
   try {
@@ -14,7 +14,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const denied = await guard()
+  const denied = await guard('files')
   if (denied) return denied
   const body = (await req.json().catch(() => null)) as
     | { action?: string; path?: string; to?: string }

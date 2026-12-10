@@ -3,7 +3,7 @@ import { errorMessage, fail, guard } from '@/lib/api'
 import { getStatus, killProcess, restartBot, startBot, stopBot } from '@/lib/bot'
 
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
-  const denied = await guard()
+  const denied = await guard('dashboard')
   if (denied) return denied
 
   const { action } = await params

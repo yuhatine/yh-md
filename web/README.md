@@ -19,13 +19,13 @@ Saat pertama kali dibuka, panel menampilkan halaman login.
 - Username default: `yh-md` (`YHMD_USERNAME`)
 - Password default: `123456`, bisa diganti lewat halaman **Pengaturan** atau env `YHMD_INITIAL_PASS` saat pertama kali dijalankan
 
-Password disimpan sebagai hash scrypt di `web/.data/auth.json` (tidak masuk git). Kalau file itu dihapus, panel kembali ke kredensial awal dari ENV.
+Password dan sub-user disimpan sebagai hash scrypt di database SQLite `web/.data/panel.db` (tidak masuk git). File ini bisa diekspor/diimpor kapan saja lewat **Pengaturan → Database**. Kalau file itu dihapus, panel kembali ke kredensial awal dari ENV.
 
 ## ENV
 
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
-| `YHMD_INITIAL_PASS` | `123456` | Password awal saat `.data/auth.json` belum ada |
+| `YHMD_INITIAL_PASS` | `123456` | Password awal saat database panel belum punya akun owner |
 | `YHMD_USERNAME` | `yh-md` | Username login |
 | `YHMD_TMUX_SESSION` | `yhmd` | Sesi tmux tempat bot berjalan |
 | `YHMD_PROJECT_ROOT` | folder induk `web/` | Root proyek bot (batas file browser) |
@@ -36,13 +36,18 @@ Contoh: `YHMD_INITIAL_PASS=rahasia npm run start`
 ## Fitur
 
 - **Dashboard** — status bot, PID pane tmux, uptime, pohon proses, tombol start / restart / stop, kill PID (dengan konfirmasi), info git (branch, perubahan, log terakhir).
-- **File Browser** — jelajah folder proyek, buka/edit file di Monaco, simpan, buat file/folder, rename, hapus. Semua path dibatasi di dalam root proyek.
+- **File Browser** — jelajah folder proyek; editor Monaco multi tab (buka beberapa file sekaligus), penanda belum disimpan, peringatan saat menutup tab kotor, swap yang bisa dipulihkan setelah reload (mirip Neovim), buat file/folder. Semua path dibatasi di dalam root proyek.
 - **Terminal** — xterm.js yang membaca snapshot pane tmux dan mengirim input (Enter, Ctrl+C, panah, teks) ke sesi bot.
-- **Pengaturan** — ganti password dan daftar ENV yang didukung.
+- **Log Command** — riwayat pemakaian command/plugin dari tabel `command_log` di database bot, plus statistik all-time.
+- **Kirim Pesan** — kirim pengumuman/peringatan/pesan apa pun sebagai bot lewat antrean `outbox` (diproses bot tiap 2 detik selama bot berjalan).
+- **Admin Control** — daftar grup & anggota, kick / tambah / promote / demote lewat antrean `admin_jobs`; atur mode bot, limit default, dan ban/unban user langsung dari panel.
+- **Sub-user** — akun panel tambahan dengan scope per fitur (dashboard, files, terminal, logs, message, admin, users, settings). Scope dipilih saat membuat akun dan bisa diedit kapan saja; sub-user nonaktif tidak bisa login.
+- **Pengaturan** — akun panel (ganti password sendiri), ENV yang didukung, **Advanced Settings**: editor Monaco untuk `yhmd.config.ts` (cek TypeScript, simpan dengan backup `.bak`, restore), pengaturan runtime (mode bot, limit default), serta daftar seluruh isi tabel `settings` yang bisa dihapus; dan tab **Database** (khusus owner): info `panel.db`, ekspor `.db` kapan saja, impor dengan validasi, backup otomatis `.pre-import`.
 
 ## Catatan keamanan
 
 - Semua API butuh sesi login (cookie HttpOnly, ditandatangani HMAC).
+- Ekspor/impor database panel hanya untuk owner (berisi hash password & secret sesi).
 - Kill PID hanya diizinkan untuk proses turunan pane tmux bot, bukan proses sembarang.
 - File browser tidak bisa keluar dari `YHMD_PROJECT_ROOT`.
 - Panel dirancang untuk localhost; jangan expose ke internet tanpa tambahan lapisan keamanan.

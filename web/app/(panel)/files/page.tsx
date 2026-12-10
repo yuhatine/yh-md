@@ -1,22 +1,9 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ArrowUp,
-  File as FileIcon,
-  FilePlus2,
-  Folder,
-  FolderPlus,
-  Pencil,
-  RefreshCw,
-  Save,
-  Trash2,
-  X
-} from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { ArrowUp, File as FileIcon, FilePlus2, Folder, FolderPlus, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -36,19 +23,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
+import { FileTabs } from '@/components/panel/file-tabs'
 import { api } from '@/lib/client'
-import { languageFromPath } from '@/lib/language'
-import type { DirListing, FileContent } from '@/lib/types'
+import type { DirListing } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const CodeEditor = dynamic(() => import('@/components/panel/code-editor').then((m) => m.CodeEditor), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Memuat editor…</div>
-  )
-})
-
-type PromptMode = 'file' | 'dir' | 'rename'
+type PromptMode = 'file' | 'dir'
 
 function formatSize(n: number): string {
   if (n < 1024) return `${n} B`
@@ -59,13 +39,9 @@ function formatSize(n: number): string {
 export default function FilesPage() {
   const [cwd, setCwd] = useState('')
   const [listing, setListing] = useState<DirListing | null>(null)
-  const [open, setOpen] = useState<FileContent | null>(null)
-  const [content, setContent] = useState('')
-  const [dirty, setDirty] = useState(false)
+  const [openPath, setOpenPath] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [prompt, setPrompt] = useState<{ mode: PromptMode; value: string } | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
-  const [pendingOpen, setPendingOpen] = useState<string | null>(null)
 
   const loadDir = useCallback(async (path: string) => {
     try {
@@ -80,83 +56,18 @@ export default function FilesPage() {
     void loadDir('')
   }, [loadDir])
 
-  async function loadFile(path: string) {
-    try {
-      const file = await api<FileContent>(`/api/file?path=${encodeURIComponent(path)}`)
-      setOpen(file)
-      setContent(file.content)
-      setDirty(false)
-      setPendingOpen(null)
-      setNotice(file.binary ? 'File biner tidak bisa diedit di sini.' : '')
-    } catch (err) {
-      setNotice((err as Error).message)
-    }
-  }
-
-  function openEntry(path: string) {
-    if (dirty) {
-      setPendingOpen(path)
-      return
-    }
-    void loadFile(path)
-  }
-
-  async function save() {
-    if (!open || open.binary) return
-    try {
-      await api('/api/file', {
-        method: 'PUT',
-        body: JSON.stringify({ path: open.path, content })
-      })
-      setDirty(false)
-      setNotice(`Tersimpan: ${open.path}`)
-    } catch (err) {
-      setNotice((err as Error).message)
-    }
-  }
-
   async function submitPrompt() {
     if (!prompt) return
     const value = prompt.value.trim()
     if (!value) return
     try {
-      if (prompt.mode === 'rename') {
-        if (!open) return
-        const dir = open.path.split('/').slice(0, -1).join('/')
-        const to = dir ? `${dir}/${value}` : value
-        await api('/api/files', {
-          method: 'POST',
-          body: JSON.stringify({ action: 'rename', path: open.path, to })
-        })
-        setOpen(null)
-        setContent('')
-        setDirty(false)
-        setNotice(`Diubah nama: ${open.path} → ${to}`)
-      } else {
-        const path = cwd ? `${cwd}/${value}` : value
-        await api('/api/files', {
-          method: 'POST',
-          body: JSON.stringify({ action: prompt.mode === 'file' ? 'create' : 'mkdir', path })
-        })
-        setNotice(`Dibuat: ${path}`)
-      }
+      const path = cwd ? `${cwd}/${value}` : value
+      await api('/api/files', {
+        method: 'POST',
+        body: JSON.stringify({ action: prompt.mode === 'file' ? 'create' : 'mkdir', path })
+      })
+      setNotice(`Dibuat: ${path}`)
       setPrompt(null)
-      await loadDir(cwd)
-    } catch (err) {
-      setNotice((err as Error).message)
-    }
-  }
-
-  async function doDelete(path: string) {
-    try {
-      await api(`/api/file?path=${encodeURIComponent(path)}`, { method: 'DELETE' })
-      if (open?.path === path) {
-        setOpen(null)
-        setContent('')
-        setDirty(false)
-      }
-      setDeleteTarget(null)
-      setNotice(`Dihapus: ${path}`)
       await loadDir(cwd)
     } catch (err) {
       setNotice((err as Error).message)
@@ -233,10 +144,10 @@ export default function FilesPage() {
               listing.entries.map((e) => (
                 <button
                   key={e.path}
-                  onClick={() => (e.type === 'dir' ? void loadDir(e.path) : openEntry(e.path))}
+                  onClick={() => (e.type === 'dir' ? void loadDir(e.path) : setOpenPath(e.path))}
                   className={cn(
                     'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent',
-                    open?.path === e.path && 'bg-accent'
+                    openPath === e.path && 'bg-accent'
                   )}
                 >
                   {e.type === 'dir' ? (
@@ -257,81 +168,14 @@ export default function FilesPage() {
         </Card>
 
         <Card className="flex h-[calc(100dvh-11rem)] min-h-[26rem] flex-col overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-            <span className="min-w-0 flex-1 truncate font-mono text-xs">
-              {open ? open.path : 'Belum ada file dibuka'}
-            </span>
-            {open ? <Badge variant="outline">{languageFromPath(open.path)}</Badge> : null}
-            {dirty ? <Badge variant="secondary">belum disimpan</Badge> : null}
-            <Button size="sm" variant="outline" disabled={!open || !dirty} onClick={() => void save()}>
-              <Save className="size-4" /> Simpan
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={!open}
-              onClick={() =>
-                setPrompt({ mode: 'rename', value: open?.path.split('/').pop() ?? '' })
-              }
-            >
-              <Pencil className="size-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={!open}
-              onClick={() => open && setDeleteTarget(open.path)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              disabled={!open}
-              onClick={() => {
-                setOpen(null)
-                setContent('')
-                setDirty(false)
-              }}
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
-          <div className="min-h-0 flex-1">
-            {open ? (
-              open.binary ? (
-                <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-                  File biner ({formatSize(open.size)}) tidak bisa diedit di sini.
-                </div>
-              ) : (
-                <CodeEditor
-                  value={content}
-                  language={languageFromPath(open.path)}
-                  onChange={(v) => {
-                    setContent(v)
-                    setDirty(true)
-                  }}
-                />
-              )
-            ) : (
-              <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-                Pilih file dari daftar untuk mulai mengedit.
-              </div>
-            )}
-          </div>
+          <FileTabs requestedPath={openPath} onRequestedPathHandled={() => setOpenPath(null)} />
         </Card>
       </div>
 
       <Dialog open={prompt !== null} onOpenChange={(o) => !o && setPrompt(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {prompt?.mode === 'file'
-                ? 'File baru'
-                : prompt?.mode === 'dir'
-                  ? 'Folder baru'
-                  : 'Ubah nama file'}
-            </DialogTitle>
+            <DialogTitle>{prompt?.mode === 'file' ? 'File baru' : 'Folder baru'}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -349,7 +193,7 @@ export default function FilesPage() {
                 onChange={(e) =>
                   setPrompt((p) => (p ? { ...p, value: e.target.value } : p))
                 }
-                placeholder={prompt?.mode === 'rename' ? 'nama-baru.ts' : 'nama-file.ts'}
+                placeholder="nama-file.ts"
               />
             </div>
             <DialogFooter>
@@ -361,43 +205,6 @@ export default function FilesPage() {
           </form>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={deleteTarget !== null} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus {deleteTarget}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              File atau folder akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() => deleteTarget && void doDelete(deleteTarget)}
-            >
-              Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={pendingOpen !== null} onOpenChange={(o) => !o && setPendingOpen(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Perubahan belum disimpan</AlertDialogTitle>
-            <AlertDialogDescription>
-              Buka file lain dan buang perubahan pada <span className="font-mono">{open?.path}</span>?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={() => pendingOpen && void loadFile(pendingOpen)}>
-              Buang & buka
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

@@ -93,6 +93,8 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
   rt.db.touchUser(m.sender, m.pushName)
   rt.logger.info(`CMD ${parsed.prefix}${parsed.command} ← ${m.senderNumber || m.sender} @ ${m.isGroup ? 'group' : 'private'}`)
 
+  const startedAt = Date.now()
+  let ok = true
   try {
     await cmd.run({
       sock,
@@ -107,7 +109,19 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
     })
     rt.db.recordCommand(m.sender, cmd.name)
   } catch (err) {
+    ok = false
     rt.logger.error({ err }, `Command ${cmd.name} gagal`)
     await m.reply(msg.error).catch(() => undefined)
+  } finally {
+    rt.db.logCommand({
+      ts: startedAt,
+      command: parsed.command,
+      plugin: entry.plugin,
+      user: m.sender,
+      chat: m.chat,
+      isGroup: m.isGroup,
+      ok,
+      ms: Date.now() - startedAt
+    })
   }
 }

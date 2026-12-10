@@ -30,6 +30,25 @@ mode (`public`/`self`), cooldown, hot reload, versi WA, path database, pesan sis
 Kredensial tambahan (mis. `DEEPGRAM_API_KEY`) dibaca dari file `.env` di root proyek
 (dimuat otomatis saat start, dan `.env` sudah masuk `.gitignore`).
 
+## Web panel
+
+Panel web (**Next.js 16**) untuk mengatur bot dari browser: file browser multi tab, terminal tmux,
+log command, kirim pesan sebagai bot, admin control, sub-user dengan scope, dan pengaturan lengkap
+(termasuk `yhmd.config.ts` dan ekspor/impor database panel). Kodenya ada di `web/` — lihat
+[`web/README.md`](web/README.md). Default berjalan di `http://localhost:7710`.
+
+| Login | Dashboard |
+| --- | --- |
+| ![Login panel](docs/panel/login.png) | ![Dashboard](docs/panel/dashboard.png) |
+| **File Browser** | **Terminal** |
+| ![File Browser](docs/panel/files.png) | ![Terminal](docs/panel/terminal.png) |
+| **Log Command** | **Kirim Pesan** |
+| ![Log Command](docs/panel/logs.png) | ![Kirim Pesan](docs/panel/message.png) |
+| **Sub-user** | **Advanced Settings** |
+| ![Sub-user](docs/panel/users.png) | ![Advanced Settings](docs/panel/settings-advanced.png) |
+| **Database panel** | |
+| ![Database panel](docs/panel/settings-database.png) | |
+
 ## Struktur
 
 ```
@@ -55,6 +74,7 @@ src/
     exec.owner.ts       ← $ terminal, > / => exec Baileys (khusus owner)
     getpp.tools.ts      ← .getpp (foto profil via reply/mention/nomor)
     igreply.maker.ts    ← .igreply / .balasaninstagram (balasan story IG dari foto)
+    imgconv.tools.ts    ← .imgconv / .toimg (konversi gambar ke format lain via ImageMagick, reply gambar atau URL)
     limit.owner.ts      ← .setlimit (limit command global / per user via reply/mention)
     mcstatus.tools.ts   ← .mcstatus (status server Minecraft Java/Bedrock)
     plugin.owner.ts     ← .getplugin .delplugin .addplugin .checkplugin (kelola file plugin, owner)
@@ -115,3 +135,4 @@ registry), `m` (pesan), `args`, `text`, `prefix`, `isOwner`, `group`.
 ## Lisensi
 
 [MIT](LICENSE) © 2026 yuhatine
+

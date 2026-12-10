@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/client'
+import { homeFor } from '@/lib/scopes'
 
 export function LoginForm() {
   const router = useRouter()
@@ -21,7 +22,8 @@ export function LoginForm() {
     setError('')
     try {
       await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) })
-      router.replace('/')
+      const me = await api<{ role: 'owner' | 'sub'; scopes: string[] }>('/api/auth/me')
+      router.replace(homeFor(me.role, me.scopes))
       router.refresh()
     } catch (err) {
       setError((err as Error).message)
