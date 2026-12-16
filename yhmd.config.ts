@@ -9,7 +9,7 @@ export default defineConfig({
   bot: {
     name: 'Yh-MD',
     /** Nomor WhatsApp yang dijadikan bot (dipakai untuk pairing code) */
-    number: '6288377573300'
+    number: '2250170140168'
   },
 
   pairing: {
