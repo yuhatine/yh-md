@@ -13,6 +13,10 @@ import { sleep } from './utils.js'
 
 let attempts = 0
 let firstOpen = true
+// Di scope modul (bukan di dalam connect) supaya reconnect tidak me-reset
+// status pairing dan langsung meminta code baru lagi.
+let pairingRequested = false
+let pairingRetryAt = 0
 
 async function resolveVersion(rt: Runtime): Promise<WAVersion> {
   if (rt.config.waVersion) return rt.config.waVersion
@@ -27,6 +31,14 @@ async function resolveVersion(rt: Runtime): Promise<WAVersion> {
 
 function formatPairingCode(code: string): string {
   return code.match(/.{1,4}/g)?.join('-') ?? code
+}
+
+// WhatsApp menolak permintaan pairing code dengan 429 "rate-overlimit" bila
+// code diminta terlalu sering. Retry cepat hanya akan memperpanjang limit itu.
+function isRateLimited(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const e = err as { message?: string; data?: unknown; output?: { statusCode?: unknown } }
+  return e.message?.includes('rate-overlimit') === true || e.data === 429 || e.output?.statusCode === 429
 }
 
 export async function connect(rt: Runtime): Promise<void> {
@@ -55,13 +67,12 @@ export async function connect(rt: Runtime): Promise<void> {
 
   sock.ev.on('creds.update', saveCreds)
 
-  let pairingRequested = false
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr && !sock.authState.creds.registered) {
       if (config.pairing.type === 'qr') {
         logger.info('📱 Scan QR berikut: WhatsApp → Perangkat Tertaut → Tautkan Perangkat')
         qrcode.generate(qr, { small: true })
-      } else if (!pairingRequested) {
+      } else if (!pairingRequested && Date.now() >= pairingRetryAt) {
         pairingRequested = true
         try {
           const code = await sock.requestPairingCode(config.bot.number, config.pairing.customCode)
@@ -69,7 +80,19 @@ export async function connect(rt: Runtime): Promise<void> {
           logger.info('   WhatsApp → Perangkat Tertaut → Tautkan dengan nomor telepon')
         } catch (err) {
           pairingRequested = false
-          logger.error({ err }, 'Gagal meminta pairing code')
+          // Jangan minta ulang pada QR berikutnya: tunda lama untuk 429,
+          // sebentar untuk error lain. Restart bot juga tidak mempercepat ini.
+          const rateLimited = isRateLimited(err)
+          const waitMs = rateLimited ? 30 * 60_000 : 60_000
+          pairingRetryAt = Date.now() + waitMs
+          if (rateLimited) {
+            logger.error(
+              { err, retryInSec: waitMs / 1000 },
+              'WhatsApp membatasi pairing code (rate-overlimit/429). Bot berhenti meminta code baru; tunggu batas ini pulih dan jangan restart berulang, atau ganti pairing.type ke "qr" di yhmd.config.ts'
+            )
+          } else {
+            logger.error({ err, retryInSec: waitMs / 1000 }, 'Gagal meminta pairing code')
+          }
         }
       }
     }

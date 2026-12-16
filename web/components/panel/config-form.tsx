@@ -12,21 +12,22 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/client'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { BotConfigValues } from '@/lib/types'
 
 const LOG_LEVELS = ['silent', 'fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const
 const BROWSER_PLATFORMS = ['ubuntu', 'macOS', 'windows', 'baileys'] as const
 
-const MESSAGE_FIELDS: { key: string; label: string; hint?: string; long?: boolean }[] = [
-  { key: 'ownerOnly', label: 'Khusus owner' },
-  { key: 'groupOnly', label: 'Khusus grup' },
-  { key: 'privateOnly', label: 'Khusus chat pribadi' },
-  { key: 'adminOnly', label: 'Khusus admin grup' },
-  { key: 'botAdminOnly', label: 'Bot bukan admin' },
-  { key: 'cooldown', label: 'Cooldown', hint: 'Pakai {s} untuk sisa detik.', long: true },
-  { key: 'limit', label: 'Limit habis', hint: 'Pakai {limit} dan {s}.', long: true },
-  { key: 'error', label: 'Error umum', long: true },
-  { key: 'banned', label: 'User dibanned' }
+const MESSAGE_FIELDS: { key: string; labelKey: string; hintKey?: string; long?: boolean }[] = [
+  { key: 'ownerOnly', labelKey: 'msg.ownerOnly' },
+  { key: 'groupOnly', labelKey: 'msg.groupOnly' },
+  { key: 'privateOnly', labelKey: 'msg.privateOnly' },
+  { key: 'adminOnly', labelKey: 'msg.adminOnly' },
+  { key: 'botAdminOnly', labelKey: 'msg.botAdminOnly' },
+  { key: 'cooldown', labelKey: 'msg.cooldown', hintKey: 'msg.cooldownHint', long: true },
+  { key: 'limit', labelKey: 'msg.limit', hintKey: 'msg.limitHint', long: true },
+  { key: 'error', labelKey: 'msg.error', long: true },
+  { key: 'banned', labelKey: 'msg.banned' }
 ]
 
 function Field({
@@ -112,6 +113,7 @@ interface ConfigFormProps {
 }
 
 export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
+  const { t } = useI18n()
   const [v, setV] = useState<BotConfigValues>(initial)
   const [busy, setBusy] = useState('')
   const [notice, setNotice] = useState('')
@@ -142,10 +144,10 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
       })
       const data = (await res.json()) as { ok?: boolean; output?: string; message?: string; error?: string }
       if (!res.ok || !data.ok) {
-        setNotice(data.error ?? 'Config tidak tersimpan.')
+        setNotice(data.error ?? t('config.saveFailed'))
         setDetails(data.output ?? '')
       } else {
-        setNotice(data.message ?? 'Config tersimpan.')
+        setNotice(data.message ?? t('config.savedNotice'))
         await onSaved()
       }
     } catch (err) {
@@ -156,13 +158,13 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
   }
 
   async function restore() {
-    if (!window.confirm('Pulihkan yhmd.config.ts dari backup .bak terakhir?')) return
+    if (!window.confirm(t('config.restoreConfirm'))) return
     setBusy('restore')
     setNotice('')
     setDetails('')
     try {
       await api('/api/config', { method: 'POST', body: JSON.stringify({ kind: 'config-restore' }) })
-      setNotice('Config dipulihkan dari backup .bak. Restart bot agar berlaku.')
+      setNotice(t('config.restored'))
       await onSaved()
     } catch (err) {
       setNotice((err as Error).message)
@@ -175,22 +177,25 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div>
-          <CardTitle className="text-base">Konfigurasi Bot</CardTitle>
+          <CardTitle className="text-base">{t('config.title')}</CardTitle>
           <CardDescription>
-            Semua opsi <span className="font-mono">yhmd.config.ts</span> sebagai form. Simpan divalidasi TypeScript
-            dan backup sebelumnya disimpan ke <span className="font-mono">yhmd.config.ts.bak</span>.
+            {t('config.desc')}
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {dirty ? <Badge variant="secondary">belum disimpan</Badge> : <Badge variant="outline">tersimpan</Badge>}
+          {dirty ? (
+            <Badge variant="secondary">{t('config.unsaved')}</Badge>
+          ) : (
+            <Badge variant="outline">{t('config.saved')}</Badge>
+          )}
           <Button size="sm" variant="ghost" disabled={busy !== '' || !dirty} onClick={() => setV(initial)}>
-            <Undo2 className="size-4" /> Reset
+            <Undo2 className="size-4" /> {t('config.reset')}
           </Button>
           <Button size="sm" variant="ghost" disabled={busy !== ''} onClick={() => void restore()}>
-            <RotateCcw className={`size-4 ${busy === 'restore' ? 'animate-spin' : ''}`} /> Restore .bak
+            <RotateCcw className={`size-4 ${busy === 'restore' ? 'animate-spin' : ''}`} /> {t('config.restore')}
           </Button>
           <Button size="sm" disabled={busy !== '' || !dirty || Boolean(configError)} onClick={() => void save()}>
-            <Save className="size-4" /> {busy === 'save' ? 'Menyimpan…' : 'Simpan'}
+            <Save className="size-4" /> {busy === 'save' ? t('editor.saving') : t('editor.save')}
           </Button>
         </div>
       </CardHeader>
@@ -206,50 +211,50 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
         ) : null}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Section title="Bot & Pairing" desc="Identitas bot dan cara login WhatsApp.">
-            <Field label="Nama bot">
+          <Section title={t('config.sectionBot')} desc={t('config.sectionBotDesc')}>
+            <Field label={t('config.botName')}>
               <Input value={v.bot.name} onChange={(e) => set('bot', { ...v.bot, name: e.target.value })} />
             </Field>
-            <Field label="Nomor bot" hint="Format internasional tanpa +, mis. 6281234567890.">
+            <Field label={t('config.botNumber')} hint={t('config.botNumberHint')}>
               <Input value={v.bot.number} onChange={(e) => set('bot', { ...v.bot, number: e.target.value })} />
             </Field>
-            <Field label="Tipe pairing">
+            <Field label={t('config.pairingType')}>
               <Select
                 value={v.pairing.type}
                 options={[
-                  { value: 'qr', label: 'QR (scan di terminal)' },
-                  { value: 'code', label: 'Pairing code (via nomor bot)' }
+                  { value: 'qr', label: t('config.pairingQr') },
+                  { value: 'code', label: t('config.pairingCode') }
                 ]}
                 onChange={(x) => set('pairing', { ...v.pairing, type: x as 'qr' | 'code' })}
               />
             </Field>
-            <Field label="Pairing code custom" hint="Opsional, tepat 8 karakter A-Z / 0-9.">
+            <Field label={t('config.customCode')} hint={t('config.customCodeHint')}>
               <Input
                 value={v.pairing.customCode}
                 maxLength={8}
                 disabled={v.pairing.type !== 'code'}
-                placeholder="opsional"
+                placeholder={t('config.optional')}
                 onChange={(e) => set('pairing', { ...v.pairing, customCode: e.target.value.toUpperCase() })}
               />
             </Field>
           </Section>
 
-          <Section title="Perilaku" desc="Mode, cooldown, dan prefix command.">
-            <Field label="Mode bot">
+          <Section title={t('config.sectionBehavior')} desc={t('config.sectionBehaviorDesc')}>
+            <Field label={t('config.botMode')}>
               <Select
                 value={v.mode}
                 options={[
-                  { value: 'public', label: 'Public (semua orang)' },
-                  { value: 'self', label: 'Self (hanya owner)' }
+                  { value: 'public', label: t('config.modePublic') },
+                  { value: 'self', label: t('config.modeSelf') }
                 ]}
                 onChange={(x) => set('mode', x as 'public' | 'self')}
               />
             </Field>
-            <Field label="Prefix command" hint="Pisahkan dengan spasi, mis. . ! /">
+            <Field label={t('config.prefixes')} hint={t('config.prefixesHint')}>
               <StringListInput value={v.prefixes} onChange={(p) => set('prefixes', p)} placeholder=". ! /" />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Cooldown default (ms)">
+              <Field label={t('config.cooldown')}>
                 <Input
                   type="number"
                   min={0}
@@ -257,15 +262,15 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
                   onChange={(e) => set('cooldownMs', Number(e.target.value))}
                 />
               </Field>
-              <Field label="Timezone">
+              <Field label={t('config.timezone')}>
                 <Input value={v.timezone} onChange={(e) => set('timezone', e.target.value)} />
               </Field>
             </div>
           </Section>
 
-          <Section title="Koneksi & Browser" desc="Perangkat tertaut, versi WA, dan log.">
+          <Section title={t('config.sectionConnection')} desc={t('config.sectionConnectionDesc')}>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Platform browser">
+              <Field label={t('config.browserPlatform')}>
                 <Select
                   value={v.browser.platform}
                   options={BROWSER_PLATFORMS.map((p) => ({ value: p, label: p }))}
@@ -274,22 +279,22 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
                   }
                 />
               </Field>
-              <Field label="Nama browser">
+              <Field label={t('config.browserName')}>
                 <Input value={v.browser.name} onChange={(e) => set('browser', { ...v.browser, name: e.target.value })} />
               </Field>
             </div>
-            <Field label="Versi WA" hint="Kosongkan = otomatis. Contoh manual: 2.3000.1027934701">
-              <Input value={v.waVersion} onChange={(e) => set('waVersion', e.target.value)} placeholder="otomatis" />
+            <Field label={t('config.waVersion')} hint={t('config.waVersionHint')}>
+              <Input value={v.waVersion} onChange={(e) => set('waVersion', e.target.value)} placeholder={t('config.auto')} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Log level bot">
+              <Field label={t('config.logLevel')}>
                 <Select
                   value={v.logLevel}
                   options={LOG_LEVELS.map((l) => ({ value: l, label: l }))}
                   onChange={(x) => set('logLevel', x)}
                 />
               </Field>
-              <Field label="Log level Baileys">
+              <Field label={t('config.baileysLogLevel')}>
                 <Select
                   value={v.baileysLogLevel}
                   options={LOG_LEVELS.map((l) => ({ value: l, label: l }))}
@@ -299,25 +304,25 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
             </div>
           </Section>
 
-          <Section title="Path Data" desc="Lokasi database bot dan sesi WhatsApp.">
-            <Field label="Database">
+          <Section title={t('config.sectionPaths')} desc={t('config.sectionPathsDesc')}>
+            <Field label={t('config.database')}>
               <Input value={v.paths.database} onChange={(e) => set('paths', { ...v.paths, database: e.target.value })} />
             </Field>
-            <Field label="Auth / sesi WhatsApp">
+            <Field label={t('config.auth')}>
               <Input value={v.paths.auth} onChange={(e) => set('paths', { ...v.paths, auth: e.target.value })} />
             </Field>
             <p className="text-xs text-muted-foreground">
-              Relatif terhadap root proyek. Ganti path berarti bot memakai database/sesi baru saat restart.
+              {t('config.pathsNote')}
             </p>
           </Section>
 
-          <Section title="Owner" desc="Nomor yang punya akses penuh. Akun bot sendiri selalu dianggap owner.">
+          <Section title={t('config.sectionOwner')} desc={t('config.sectionOwnerDesc')}>
             <div className="space-y-2">
               {v.owners.map((o, i) => (
                 <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
                   <Input
                     value={o.name}
-                    placeholder="Nama"
+                    placeholder={t('config.ownerName')}
                     onChange={(e) =>
                       set(
                         'owners',
@@ -339,7 +344,7 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    title="Hapus owner"
+                    title={t('config.removeOwner')}
                     className="justify-self-end sm:justify-self-auto"
                     onClick={() => set('owners', v.owners.filter((_, j) => j !== i))}
                   >
@@ -348,7 +353,7 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
                 </div>
               ))}
               {!v.owners.length ? (
-                <p className="text-xs text-muted-foreground">Belum ada owner. Minimal satu owner wajib diisi.</p>
+                <p className="text-xs text-muted-foreground">{t('config.noOwner')}</p>
               ) : null}
               <Button
                 type="button"
@@ -356,39 +361,44 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
                 variant="outline"
                 onClick={() => set('owners', [...v.owners, { name: '', number: '' }])}
               >
-                <Plus className="size-4" /> Tambah owner
+                <Plus className="size-4" /> {t('config.addOwner')}
               </Button>
             </div>
           </Section>
 
-          <Section title="Toggle" desc="Saklar perilaku bot.">
+          <Section title={t('config.sectionToggle')} desc={t('config.sectionToggleDesc')}>
             <div className="grid gap-2 sm:grid-cols-2">
               <ToggleField
-                label="Auto read"
-                hint="Tandai pesan masuk sudah dibaca"
+                label={t('config.autoRead')}
+                hint={t('config.autoReadHint')}
                 checked={v.autoRead}
                 onChange={(x) => set('autoRead', x)}
               />
               <ToggleField
-                label="Selalu online"
+                label={t('config.alwaysOnline')}
                 checked={v.alwaysOnline}
                 onChange={(x) => set('alwaysOnline', x)}
               />
               <ToggleField
-                label="Notifikasi owner saat start"
+                label={t('config.notifyStart')}
                 checked={v.notifyOwnerOnStart}
                 onChange={(x) => set('notifyOwnerOnStart', x)}
               />
-              <ToggleField label="Hot reload plugin" checked={v.hotReload} onChange={(x) => set('hotReload', x)} />
-              <ToggleField label="Welcome grup" checked={v.welcome} onChange={(x) => set('welcome', x)} />
-              <ToggleField label="Goodbye grup" checked={v.goodbye} onChange={(x) => set('goodbye', x)} />
+              <ToggleField label={t('config.hotReload')} checked={v.hotReload} onChange={(x) => set('hotReload', x)} />
+              <ToggleField label={t('config.welcome')} checked={v.welcome} onChange={(x) => set('welcome', x)} />
+              <ToggleField label={t('config.goodbye')} checked={v.goodbye} onChange={(x) => set('goodbye', x)} />
             </div>
           </Section>
 
-          <Section title="Pesan Bot" desc="Teks balasan untuk kondisi tertentu. Bisa diubah bahasanya di sini.">
+          <Section title={t('config.sectionMessages')} desc={t('config.sectionMessagesDesc')}>
             <div className="grid gap-3 sm:grid-cols-2">
               {MESSAGE_FIELDS.map((m) => (
-                <Field key={m.key} label={m.label} hint={m.hint} className={m.long ? 'sm:col-span-2' : undefined}>
+                <Field
+                  key={m.key}
+                  label={t(m.labelKey)}
+                  hint={m.hintKey ? t(m.hintKey) : undefined}
+                  className={m.long ? 'sm:col-span-2' : undefined}
+                >
                   {m.long ? (
                     <Textarea
                       rows={2}
@@ -408,8 +418,7 @@ export function ConfigForm({ initial, configError, onSaved }: ConfigFormProps) {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Menyimpan dari form menulis ulang file config (komentar di dalam objek config diganti). Perubahan berlaku
-          setelah bot di-restart (Dashboard → Restart).
+          {t('config.footer')}
         </p>
       </CardContent>
     </Card>

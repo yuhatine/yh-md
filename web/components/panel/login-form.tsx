@@ -8,9 +8,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { api } from '@/lib/client'
 import { homeFor } from '@/lib/scopes'
+import { useI18n } from '@/components/panel/i18n-provider'
 
 export function LoginForm() {
   const router = useRouter()
+  const { t } = useI18n()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -35,13 +37,13 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-lg">Masuk ke panel</CardTitle>
-        <CardDescription>Yh-MD Web Panel · kelola bot WhatsApp dari browser.</CardDescription>
+        <CardTitle className="text-lg">{t('login.title')}</CardTitle>
+        <CardDescription>{t('login.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="username">Username</Label>
+            <Label htmlFor="username">{t('login.username')}</Label>
             <Input
               id="username"
               autoComplete="username"
@@ -52,7 +54,7 @@ export function LoginForm() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('login.password')}</Label>
             <Input
               id="password"
               type="password"
@@ -64,7 +66,7 @@ export function LoginForm() {
           </div>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? 'Masuk…' : 'Masuk'}
+            {loading ? t('login.submitting') : t('login.submit')}
           </Button>
         </form>
       </CardContent>

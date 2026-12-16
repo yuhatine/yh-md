@@ -46,6 +46,8 @@ export interface YhmdConfigInput {
   baileysLogLevel?: LogLevel
   paths?: { database?: string; auth?: string }
   messages?: Partial<Messages>
+  /** Kunci API eksternal. jakyKey untuk plugin .surah (JAKY_API_KEY di .env) */
+  api?: { jakyKey?: string }
 }
 
 export interface YhmdConfig {
@@ -68,6 +70,7 @@ export interface YhmdConfig {
   baileysLogLevel: LogLevel
   paths: { database: string; auth: string }
   messages: Messages
+  api: { jakyKey: string }
 }
 
 /** Helper agar config mendapat autocomplete & type-check. */
@@ -140,6 +143,7 @@ export function resolveConfig(input: YhmdConfigInput): YhmdConfig {
       database: input.paths?.database ?? 'data/yhmd.db',
       auth: input.paths?.auth ?? 'data/auth.db'
     },
-    messages: { ...DEFAULT_MESSAGES, ...input.messages }
+    messages: { ...DEFAULT_MESSAGES, ...input.messages },
+    api: { jakyKey: input.api?.jakyKey?.trim() ?? '' }
   }
 }

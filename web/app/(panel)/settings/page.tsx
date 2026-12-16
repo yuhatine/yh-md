@@ -21,14 +21,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfigForm } from '@/components/panel/config-form'
 import { api } from '@/lib/client'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { AdvancedData, PanelDbInfo } from '@/lib/types'
 
 const ENV_ROWS = [
-  { name: 'YHMD_INITIAL_PASS', desc: 'Password awal saat panel pertama kali dijalankan (default 123456).' },
-  { name: 'YHMD_USERNAME', desc: 'Username login owner (default yh-md).' },
-  { name: 'YHMD_TMUX_SESSION', desc: 'Nama sesi tmux bot (default yhmd).' },
-  { name: 'YHMD_PROJECT_ROOT', desc: 'Root proyek bot (default folder induk web/).' },
-  { name: 'PORT', desc: 'Port panel (default 7710).' }
+  { name: 'YHMD_INITIAL_PASS', descKey: 'settings.envInitialPass' },
+  { name: 'YHMD_USERNAME', descKey: 'settings.envUsername' },
+  { name: 'YHMD_TMUX_SESSION', descKey: 'settings.envTmux' },
+  { name: 'YHMD_PROJECT_ROOT', descKey: 'settings.envRoot' },
+  { name: 'PORT', descKey: 'settings.envPort' }
 ]
 
 function formatBytes(n: number): string {
@@ -39,6 +40,7 @@ function formatBytes(n: number): string {
 }
 
 export default function SettingsPage() {
+  const { locale, t } = useI18n()
   const [username, setUsername] = useState('')
   const [role, setRole] = useState<'owner' | 'sub' | ''>('')
   const [current, setCurrent] = useState('')
@@ -75,7 +77,7 @@ export default function SettingsPage() {
         setUsername(me.username)
         if (me.role) setRole(me.role)
       })
-      .catch(() => setNotice('Sesi tidak valid, silakan login ulang.'))
+      .catch(() => setNotice(t('settings.sessionInvalid')))
     void loadAdvanced()
   }, [loadAdvanced])
 
@@ -97,9 +99,7 @@ export default function SettingsPage() {
   async function importDb() {
     if (!importFile) return
     if (
-      !window.confirm(
-        `Impor ${importFile.name}? Seluruh akun, password, sub-user, dan sesi panel akan diganti dengan isi file ini.`
-      )
+      !window.confirm(t('settings.importConfirm', { name: importFile.name }))
     ) {
       return
     }
@@ -111,7 +111,7 @@ export default function SettingsPage() {
       const res = await fetch('/api/panel-db', { method: 'POST', body: fd })
       const data = (await res.json()) as { message?: string; error?: string }
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`)
-      setDbNotice(data.message ?? 'Database diimpor.')
+      setDbNotice(data.message ?? t('settings.dbImported'))
       setImportFile(null)
       setTimeout(() => {
         window.location.href = '/login'
@@ -126,7 +126,7 @@ export default function SettingsPage() {
   async function changePassword(e: React.FormEvent) {
     e.preventDefault()
     if (next !== confirm) {
-      setNotice('Konfirmasi password tidak cocok.')
+      setNotice(t('settings.passwordMismatch'))
       return
     }
     setBusy('password')
@@ -136,7 +136,7 @@ export default function SettingsPage() {
         method: 'POST',
         body: JSON.stringify({ current, next })
       })
-      setNotice('Password berhasil diubah.')
+      setNotice(t('settings.passwordChanged'))
       setCurrent('')
       setNext('')
       setConfirm('')
@@ -153,11 +153,11 @@ export default function SettingsPage() {
     try {
       await api('/api/config', { method: 'POST', body: JSON.stringify(body) })
       const messages: Record<string, string> = {
-        mode: 'Mode bot tersimpan (berlaku langsung).',
-        limit: 'Limit default tersimpan (berlaku langsung).',
-        delete: 'Setting dihapus.'
+        mode: t('settings.modeSaved'),
+        limit: t('settings.limitSaved'),
+        delete: t('settings.settingDeleted')
       }
-      setOutput(messages[label] ?? 'Tersimpan.')
+      setOutput(messages[label] ?? t('settings.saved'))
       await loadAdvanced()
     } catch (err) {
       setOutput((err as Error).message)
@@ -171,21 +171,21 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Pengaturan</h1>
-        <p className="text-sm text-muted-foreground">Akun panel dan pengaturan penuh bot.</p>
+        <h1 className="text-xl font-semibold">{t('settings.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('settings.subtitle')}</p>
       </div>
 
       <Tabs defaultValue="akun">
         <TabsList>
-          <TabsTrigger value="akun">Akun</TabsTrigger>
+          <TabsTrigger value="akun">{t('settings.tabAccount')}</TabsTrigger>
           <TabsTrigger value="advanced">
             <Wrench className="hidden size-3.5 sm:block" />
             <span className="sm:hidden">Advanced</span>
-            <span className="hidden sm:inline">Advanced Settings</span>
+            <span className="hidden sm:inline">{t('settings.tabAdvanced')}</span>
           </TabsTrigger>
           {role === 'owner' ? (
             <TabsTrigger value="database">
-              <Database className="hidden size-3.5 sm:block" /> Database
+              <Database className="hidden size-3.5 sm:block" /> {t('settings.tabDatabase')}
             </TabsTrigger>
           ) : null}
         </TabsList>
@@ -195,17 +195,19 @@ export default function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <KeyRound className="size-4 text-muted-foreground" /> Akun
+                  <KeyRound className="size-4 text-muted-foreground" /> {t('settings.accountTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Login sebagai <span className="font-medium text-foreground">@{username || '…'}</span>
-                  {role ? ` · ${role === 'owner' ? 'owner' : 'sub-user'}` : ''}
+                  {t('settings.loggedInAs', {
+                    user: `@${username || '…'}`,
+                    role: role === 'owner' ? t('settings.roleOwner') : t('settings.roleSub')
+                  })}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={changePassword} className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="current">Password lama</Label>
+                    <Label htmlFor="current">{t('settings.currentPassword')}</Label>
                     <Input
                       id="current"
                       type="password"
@@ -216,7 +218,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="next">Password baru</Label>
+                    <Label htmlFor="next">{t('settings.newPassword')}</Label>
                     <Input
                       id="next"
                       type="password"
@@ -228,7 +230,7 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="confirm">Konfirmasi password baru</Label>
+                    <Label htmlFor="confirm">{t('settings.confirmPassword')}</Label>
                     <Input
                       id="confirm"
                       type="password"
@@ -241,7 +243,7 @@ export default function SettingsPage() {
                   </div>
                   {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
                   <Button type="submit" disabled={busy !== ''}>
-                    {busy === 'password' ? 'Menyimpan…' : 'Ubah password'}
+                    {busy === 'password' ? t('settings.saving') : t('settings.changePassword')}
                   </Button>
                 </form>
               </CardContent>
@@ -250,21 +252,21 @@ export default function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Server className="size-4 text-muted-foreground" /> Runtime & ENV
+                  <Server className="size-4 text-muted-foreground" /> {t('settings.runtimeTitle')}
                 </CardTitle>
-                <CardDescription>Variabel lingkungan yang dibaca panel.</CardDescription>
+                <CardDescription>{t('settings.runtimeDesc')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <dl className="space-y-3">
                   {ENV_ROWS.map((row) => (
                     <div key={row.name} className="space-y-0.5">
                       <dt className="font-mono text-xs font-medium">{row.name}</dt>
-                      <dd className="text-sm text-muted-foreground">{row.desc}</dd>
+                      <dd className="text-sm text-muted-foreground">{t(row.descKey)}</dd>
                     </div>
                   ))}
                 </dl>
                 <p className="mt-4 text-xs text-muted-foreground">
-                  Contoh: <span className="font-mono">YHMD_INITIAL_PASS=rahasia npm run dev</span>
+                  {t('settings.example')} <span className="font-mono">YHMD_INITIAL_PASS=rahasia npm run dev</span>
                 </p>
               </CardContent>
             </Card>
@@ -277,7 +279,7 @@ export default function SettingsPage() {
           ) : (
             <Card>
               <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                Memuat konfigurasi…
+                {t('settings.loadingConfig')}
               </CardContent>
             </Card>
           )}
@@ -288,11 +290,11 @@ export default function SettingsPage() {
                 <CardTitle className="flex items-center gap-2 text-base">
                   <SlidersHorizontal className="size-4 text-muted-foreground" /> Runtime
                 </CardTitle>
-                <CardDescription>Settings bot yang tersimpan di SQLite (berlaku langsung).</CardDescription>
+                <CardDescription>{t('settings.runtimeCardDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Mode bot</Label>
+                  <Label>{t('settings.botMode')}</Label>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={mode === 'self' ? 'default' : 'secondary'}>{mode}</Badge>
                     <Button
@@ -320,7 +322,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="adv-limit">Limit command default (per 10 menit)</Label>
+                  <Label htmlFor="adv-limit">{t('settings.limitLabel')}</Label>
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
                       id="adv-limit"
@@ -335,7 +337,7 @@ export default function SettingsPage() {
                       disabled={busy !== '' || !limit}
                       onClick={() => void call('limit', { kind: 'setting', key: 'limit:default', value: Number(limit) })}
                     >
-                      Simpan
+                      {t('common.save')}
                     </Button>
                   </div>
                 </div>
@@ -345,38 +347,38 @@ export default function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Database className="size-4 text-muted-foreground" /> Info
+                  <Database className="size-4 text-muted-foreground" /> {t('settings.infoTitle')}
                 </CardTitle>
-                <CardDescription>Lokasi data dan perilaku panel.</CardDescription>
+                <CardDescription>{t('settings.infoDesc')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
                 <p>
-                  Database bot: <span className="break-all font-mono text-foreground">{advanced?.dbPath ?? '…'}</span>
+                  {t('settings.botDatabase')} <span className="break-all font-mono text-foreground">{advanced?.dbPath ?? '…'}</span>
                 </p>
                 <p>
-                  Config: <span className="font-mono text-foreground">~/yh-md/yhmd.config.ts</span>
+                  {t('settings.configPath')} <span className="font-mono text-foreground">~/yh-md/yhmd.config.ts</span>
                 </p>
-                <p>Perubahan file config butuh restart bot; settings runtime langsung berlaku.</p>
+                <p>{t('settings.configNote')}</p>
               </CardContent>
             </Card>
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Settings tersimpan</CardTitle>
+              <CardTitle className="text-base">{t('settings.savedSettings')}</CardTitle>
               <CardDescription>
-                Semua isi tabel <span className="font-mono">settings</span> bot. Ban, welcome, dan override limit
-                dikelola dari Admin Control / plugin; di sini bisa dihapus.
+                {t('settings.savedSettingsBefore')} <span className="font-mono">settings</span>{' '}
+                {t('settings.savedSettingsAfter')}
               </CardDescription>
             </CardHeader>
             <CardContent className="max-h-[28rem] overflow-y-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Key</TableHead>
-                    <TableHead className="w-24">Jenis</TableHead>
-                    <TableHead>Value</TableHead>
-                    <TableHead className="w-16 text-right">Aksi</TableHead>
+                    <TableHead>{t('settings.key')}</TableHead>
+                    <TableHead className="w-24">{t('settings.type')}</TableHead>
+                    <TableHead>{t('settings.value')}</TableHead>
+                    <TableHead className="w-16 text-right">{t('users.actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -394,7 +396,7 @@ export default function SettingsPage() {
                           <Button
                             size="icon"
                             variant="ghost"
-                            title="Hapus setting"
+                            title={t('settings.deleteSetting')}
                             disabled={busy !== '' || s.key === 'mode' || s.key === 'limit:default'}
                             onClick={() => void call('delete', { kind: 'setting-delete', key: s.key })}
                           >
@@ -406,7 +408,7 @@ export default function SettingsPage() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={4} className="text-center text-muted-foreground">
-                        Belum ada setting tersimpan.
+                        {t('settings.empty')}
                       </TableCell>
                     </TableRow>
                   )}
@@ -421,35 +423,34 @@ export default function SettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Database className="size-4 text-muted-foreground" /> Database Panel
+                  <Database className="size-4 text-muted-foreground" /> {t('settings.panelDbTitle')}
                 </CardTitle>
                 <CardDescription>
-                  Akun, password, sub-user, dan secret sesi panel disimpan di satu file SQLite. Ekspor kapan saja
-                  sebagai cadangan, impor untuk memulihkannya.
+                  {t('settings.panelDbDesc')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <div className="space-y-0.5">
-                    <dt className="text-xs text-muted-foreground">Lokasi file</dt>
+                    <dt className="text-xs text-muted-foreground">{t('settings.fileLocation')}</dt>
                     <dd className="break-all font-mono text-xs">{dbInfo?.path ?? '…'}</dd>
                   </div>
                   <div className="space-y-0.5">
-                    <dt className="text-xs text-muted-foreground">Ukuran</dt>
+                    <dt className="text-xs text-muted-foreground">{t('settings.size')}</dt>
                     <dd className="font-mono text-xs">{dbInfo ? formatBytes(dbInfo.size) : '…'}</dd>
                   </div>
                   <div className="space-y-0.5">
-                    <dt className="text-xs text-muted-foreground">Owner</dt>
+                    <dt className="text-xs text-muted-foreground">{t('settings.owner')}</dt>
                     <dd className="font-mono text-xs">{dbInfo?.owner ? `@${dbInfo.owner}` : '…'}</dd>
                   </div>
                   <div className="space-y-0.5">
-                    <dt className="text-xs text-muted-foreground">Sub-user</dt>
-                    <dd className="font-mono text-xs">{dbInfo ? `${dbInfo.subusers} akun` : '…'}</dd>
+                    <dt className="text-xs text-muted-foreground">{t('settings.subusers')}</dt>
+                    <dd className="font-mono text-xs">{dbInfo ? t('settings.subuserCount', { count: dbInfo.subusers }) : '…'}</dd>
                   </div>
                   <div className="space-y-0.5 sm:col-span-2">
-                    <dt className="text-xs text-muted-foreground">Terakhir diubah</dt>
+                    <dt className="text-xs text-muted-foreground">{t('settings.lastModified')}</dt>
                     <dd className="font-mono text-xs">
-                      {dbInfo?.mtime ? new Date(dbInfo.mtime).toLocaleString('id-ID') : '…'}
+                      {dbInfo?.mtime ? new Date(dbInfo.mtime).toLocaleString(locale) : '…'}
                     </dd>
                   </div>
                 </dl>
@@ -462,15 +463,15 @@ export default function SettingsPage() {
                       window.location.href = '/api/panel-db?download=1'
                     }}
                   >
-                    <Download className="size-4" /> Ekspor .db
+                    <Download className="size-4" /> {t('settings.exportDb')}
                   </Button>
                   <Button variant="ghost" size="sm" disabled={dbBusy !== ''} onClick={() => void loadDbInfo()}>
-                    <RefreshCw className={`size-4 ${dbBusy === 'refresh' ? 'animate-spin' : ''}`} /> Muat ulang info
+                    <RefreshCw className={`size-4 ${dbBusy === 'refresh' ? 'animate-spin' : ''}`} /> {t('settings.reloadInfo')}
                   </Button>
                 </div>
 
                 <div className="space-y-2 rounded-md border p-3">
-                  <Label htmlFor="db-import">Impor database (.db)</Label>
+                  <Label htmlFor="db-import">{t('settings.importDb')}</Label>
                   <div className="flex flex-wrap items-center gap-2">
                     <Input
                       id="db-import"
@@ -480,13 +481,12 @@ export default function SettingsPage() {
                       onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
                     />
                     <Button size="sm" disabled={!importFile || dbBusy !== ''} onClick={() => void importDb()}>
-                      <Upload className="size-4" /> {dbBusy === 'import' ? 'Mengimpor…' : 'Impor'}
+                      <Upload className="size-4" /> {dbBusy === 'import' ? t('settings.importing') : t('settings.import')}
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Hanya file .db panel Yh-MD yang diterima. Database saat ini dibackup ke{' '}
-                    <span className="font-mono">panel.db.pre-import</span> sebelum diganti, lalu kamu perlu login
-                    ulang.
+                    {t('settings.importNoteBefore')}{' '}
+                    <span className="font-mono">panel.db.pre-import</span> {t('settings.importNoteAfter')}
                   </p>
                 </div>
 

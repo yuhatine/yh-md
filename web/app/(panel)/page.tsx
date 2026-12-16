@@ -18,11 +18,13 @@ import {
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
 import { api } from '@/lib/client'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { ProcInfo, StatusResponse } from '@/lib/types'
 
 type BotAction = 'start' | 'stop' | 'restart' | 'kill'
 
 export default function DashboardPage() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<StatusResponse | null>(null)
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState('')
@@ -68,11 +70,11 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Status dan kontrol proses bot.</p>
+          <h1 className="text-xl font-semibold">{t('dashboard.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('dashboard.subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()}>
-          <RefreshCw className="size-4" /> Refresh
+          <RefreshCw className="size-4" /> {t('dashboard.refresh')}
         </Button>
       </div>
 
@@ -81,30 +83,30 @@ export default function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Status bot</CardDescription>
+            <CardDescription>{t('dashboard.botStatus')}</CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
               <span
                 className={`inline-block size-2.5 rounded-full ${running ? 'animate-pulse bg-emerald-400' : 'bg-destructive'}`}
               />
-              {running ? 'Berjalan' : 'Berhenti'}
+              {running ? t('dashboard.running') : t('dashboard.stopped')}
             </CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>PID pane</CardDescription>
+            <CardDescription>{t('dashboard.panePid')}</CardDescription>
             <CardTitle className="text-base">{status?.panePid ?? '—'}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Uptime</CardDescription>
+            <CardDescription>{t('dashboard.uptime')}</CardDescription>
             <CardTitle className="text-base">{rootProcess?.etime ?? '—'}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Sesi tmux</CardDescription>
+            <CardDescription>{t('dashboard.tmuxSession')}</CardDescription>
             <CardTitle className="flex items-center gap-2 text-base">
               <TerminalSquare className="size-4 text-muted-foreground" />
               {status?.session ?? 'yhmd'}
@@ -116,20 +118,20 @@ export default function DashboardPage() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <div>
-            <CardTitle className="text-base">Kontrol proses</CardTitle>
+            <CardTitle className="text-base">{t('dashboard.processControl')}</CardTitle>
             <CardDescription>
-              {running ? 'Bot aktif di tmux. Restart akan menghentikan lalu menjalankan ulang.' : 'Bot tidak berjalan.'}
+              {running ? t('dashboard.processControlActive') : t('dashboard.processControlInactive')}
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={running || busy !== ''} onClick={() => void action('start')}>
-              <Play className="size-4" /> Start
+              <Play className="size-4" /> {t('dashboard.start')}
             </Button>
             <Button size="sm" variant="secondary" disabled={busy !== ''} onClick={() => void action('restart')}>
-              <RotateCcw className="size-4" /> Restart
+              <RotateCcw className="size-4" /> {t('dashboard.restart')}
             </Button>
             <Button size="sm" variant="destructive" disabled={!running || busy !== ''} onClick={() => void action('stop')}>
-              <Square className="size-4" /> Stop
+              <Square className="size-4" /> {t('dashboard.stop')}
             </Button>
           </div>
         </CardHeader>
@@ -142,18 +144,18 @@ export default function DashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Proses bot</CardTitle>
-          <CardDescription>Pohon proses turunan dari pane tmux. Kill = SIGKILL.</CardDescription>
+          <CardTitle className="text-base">{t('dashboard.botProcesses')}</CardTitle>
+          <CardDescription>{t('dashboard.botProcessesDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-20">PID</TableHead>
-                <TableHead className="w-20">PPID</TableHead>
-                <TableHead className="w-24">Uptime</TableHead>
-                <TableHead>Command</TableHead>
-                <TableHead className="w-16 text-right">Aksi</TableHead>
+                <TableHead className="w-20">{t('dashboard.pid')}</TableHead>
+                <TableHead className="w-20">{t('dashboard.ppid')}</TableHead>
+                <TableHead className="w-24">{t('dashboard.uptime')}</TableHead>
+                <TableHead>{t('dashboard.command')}</TableHead>
+                <TableHead className="w-16 text-right">{t('dashboard.action')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -182,7 +184,7 @@ export default function DashboardPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    Tidak ada proses.
+                    {t('dashboard.noProcesses')}
                   </TableCell>
                 </TableRow>
               )}
@@ -197,8 +199,8 @@ export default function DashboardPage() {
             <GitBranch className="size-4 text-muted-foreground" /> Git
           </CardTitle>
           <CardDescription>
-            Branch <Badge variant="secondary">{status?.git.branch ?? '—'}</Badge> ·{' '}
-            {status?.git.changes.length ?? 0} file berubah
+            {t('dashboard.branch')} <Badge variant="secondary">{status?.git.branch ?? '—'}</Badge> ·{' '}
+            {t('dashboard.changedFiles', { count: status?.git.changes.length ?? 0 })}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -206,7 +208,7 @@ export default function DashboardPage() {
             {status?.git.changes.length ? (
               status.git.changes.map((c) => <div key={c}>{c}</div>)
             ) : (
-              <span className="text-muted-foreground">Bersih.</span>
+              <span className="text-muted-foreground">{t('dashboard.clean')}</span>
             )}
           </div>
           <Separator />
@@ -219,13 +221,13 @@ export default function DashboardPage() {
       <AlertDialog open={killTarget !== null} onOpenChange={(open) => !open && setKillTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Kill PID {killTarget?.pid}?</AlertDialogTitle>
+            <AlertDialogTitle>{t('dashboard.killTitle', { pid: killTarget?.pid ?? '' })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Proses <span className="font-mono">{killTarget?.args}</span> akan dihentikan paksa (SIGKILL).
+              {t('dashboard.killDescription', { args: killTarget?.args ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogCancel>{t('dashboard.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => {

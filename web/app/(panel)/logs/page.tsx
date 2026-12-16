@@ -8,16 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/client'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { LogsData } from '@/lib/types'
-
-const nf = new Intl.NumberFormat('id-ID')
 
 function shortJid(jid: string): string {
   return jid.split('@')[0] ?? jid
 }
 
-function formatTime(ts: number): string {
-  return new Date(ts).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' })
+function formatTime(ts: number, locale: string): string {
+  return new Date(ts).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'medium' })
 }
 
 function formatMs(ms: number): string {
@@ -25,6 +24,8 @@ function formatMs(ms: number): string {
 }
 
 export default function LogsPage() {
+  const { locale, t } = useI18n()
+  const nf = new Intl.NumberFormat(locale)
   const [data, setData] = useState<LogsData | null>(null)
   const [q, setQ] = useState('')
   const [live, setLive] = useState(true)
@@ -60,18 +61,18 @@ export default function LogsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Log Command</h1>
+          <h1 className="text-xl font-semibold">{t('logs.title')}</h1>
           <p className="text-sm text-muted-foreground">
-            Riwayat pemakaian command/plugin bot, dibaca langsung dari database bot.
+            {t('logs.subtitle')}
           </p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant={live ? 'default' : 'outline'} onClick={() => setLive((v) => !v)}>
             {live ? <Pause className="size-4" /> : <Play className="size-4" />}
-            {live ? 'Live' : 'Paused'}
+            {live ? t('logs.live') : t('logs.paused')}
           </Button>
           <Button size="sm" variant="outline" disabled={loading} onClick={() => void load(q)}>
-            <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} /> {t('common.refresh')}
           </Button>
         </div>
       </div>
@@ -80,33 +81,32 @@ export default function LogsPage() {
 
       {data && !data.hasLog ? (
         <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
-          Tabel <span className="font-mono">command_log</span> belum ada di database bot. Restart bot sekali
-          agar log penggunaan mulai terekam (statistik historis di bawah tetap dari data lama).
+          {t('logs.noTableBefore')} <span className="font-mono">command_log</span> {t('logs.noTableAfter')}
         </div>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Terekam (log)</CardDescription>
+            <CardDescription>{t('logs.recorded')}</CardDescription>
             <CardTitle className="text-2xl">{nf.format(data?.totalLogged ?? 0)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Hari ini</CardDescription>
+            <CardDescription>{t('logs.today')}</CardDescription>
             <CardTitle className="text-2xl">{nf.format(data?.today ?? 0)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Total command (all-time)</CardDescription>
+            <CardDescription>{t('logs.totalCommands')}</CardDescription>
             <CardTitle className="text-2xl">{nf.format(data?.allTime.commands ?? 0)}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>User terdaftar</CardDescription>
+            <CardDescription>{t('logs.registeredUsers')}</CardDescription>
             <CardTitle className="text-2xl">{nf.format(data?.allTime.users ?? 0)}</CardTitle>
           </CardHeader>
         </Card>
@@ -116,9 +116,9 @@ export default function LogsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Zap className="size-4 text-muted-foreground" /> Command terpopuler
+              <Zap className="size-4 text-muted-foreground" /> {t('logs.topCommands')}
             </CardTitle>
-            <CardDescription>Dari log yang terekam.</CardDescription>
+            <CardDescription>{t('logs.topCommandsDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {data?.topCommands.length ? (
@@ -137,14 +137,14 @@ export default function LogsPage() {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">Belum ada data.</p>
+              <p className="text-sm text-muted-foreground">{t('logs.noData')}</p>
             )}
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Plugin terpopuler</CardTitle>
-            <CardDescription>Berdasarkan file plugin.</CardDescription>
+            <CardTitle className="text-base">{t('logs.topPlugins')}</CardTitle>
+            <CardDescription>{t('logs.topPluginsDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {data?.topPlugins.length ? (
@@ -163,7 +163,7 @@ export default function LogsPage() {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">Belum ada data.</p>
+              <p className="text-sm text-muted-foreground">{t('logs.noData')}</p>
             )}
           </CardContent>
         </Card>
@@ -171,12 +171,12 @@ export default function LogsPage() {
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-          <CardTitle className="text-base">Riwayat terbaru</CardTitle>
+          <CardTitle className="text-base">{t('logs.recent')}</CardTitle>
           <div className="relative w-full sm:w-72">
             <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-8"
-              placeholder="Filter command / plugin / user…"
+              placeholder={t('logs.filterPlaceholder')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -186,38 +186,38 @@ export default function LogsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-40">Waktu</TableHead>
-                <TableHead className="w-32">Command</TableHead>
-                <TableHead className="w-28">Plugin</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead className="w-24">Chat</TableHead>
-                <TableHead className="w-20 text-right">Durasi</TableHead>
-                <TableHead className="w-20 text-right">Status</TableHead>
+                <TableHead className="w-40">{t('common.time')}</TableHead>
+                <TableHead className="w-32">{t('logs.command')}</TableHead>
+                <TableHead className="w-28">{t('logs.plugin')}</TableHead>
+                <TableHead>{t('logs.user')}</TableHead>
+                <TableHead className="w-24">{t('logs.chat')}</TableHead>
+                <TableHead className="w-20 text-right">{t('logs.duration')}</TableHead>
+                <TableHead className="w-20 text-right">{t('common.status')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data?.entries.length ? (
                 data.entries.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell className="font-mono text-xs">{formatTime(e.ts)}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatTime(e.ts, locale)}</TableCell>
                     <TableCell className="font-mono text-xs">.{e.command}</TableCell>
                     <TableCell className="font-mono text-xs">{e.plugin}</TableCell>
                     <TableCell className="font-mono text-xs" title={e.user}>
                       {shortJid(e.user)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{e.isGroup ? 'grup' : 'pribadi'}</Badge>
+                      <Badge variant="outline">{e.isGroup ? t('logs.group') : t('logs.private')}</Badge>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs">{formatMs(e.ms)}</TableCell>
                     <TableCell className="text-right">
-                      <Badge variant={e.ok ? 'secondary' : 'destructive'}>{e.ok ? 'ok' : 'gagal'}</Badge>
+                      <Badge variant={e.ok ? 'secondary' : 'destructive'}>{e.ok ? t('logs.ok') : t('logs.failed')}</Badge>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center text-muted-foreground">
-                    {data?.hasLog ? 'Tidak ada log yang cocok.' : 'Log belum tersedia.'}
+                    {data?.hasLog ? t('logs.noMatch') : t('logs.notAvailable')}
                   </TableCell>
                 </TableRow>
               )}
@@ -227,7 +227,7 @@ export default function LogsPage() {
       </Card>
 
       <p className="text-xs text-muted-foreground">
-        Database: <span className="font-mono">{data?.dbPath ?? '…'}</span> (read-only)
+        {t('common.database')}: <span className="font-mono">{data?.dbPath ?? '…'}</span> {t('logs.readOnly')}
       </p>
     </div>
   )

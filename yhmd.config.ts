@@ -9,7 +9,7 @@ export default defineConfig({
   bot: {
     name: 'Yh-MD',
     /** Nomor WhatsApp yang dijadikan bot (dipakai untuk pairing code) */
-    number: '6282250423696'
+    number: '6288377573300'
   },
 
   pairing: {
@@ -60,6 +60,11 @@ export default defineConfig({
   paths: {
     database: 'data/yhmd.db',
     auth: 'data/auth.db'
+  },
+
+  /** Kunci API eksternal (disimpan di .env, jangan ditulis langsung di sini) */
+  api: {
+    jakyKey: process.env.JAKY_API_KEY ?? ''
   },
 
   messages: {

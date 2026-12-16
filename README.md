@@ -18,6 +18,14 @@ npm run build && npm run start:prod
 Butuh **Node.js ≥ 20** (disarankan 22+). `better-sqlite3` memakai binary native; di Termux/Alpine
 mungkin perlu `python3 make g++`.
 
+Downloader YouTube (`.ytdl` `.yts` `.ytv`) memakai **yt-dlp + FFmpeg** di `PATH` (override lewat environment
+`YTDLP_PATH` / `FFMPEG_PATH`; `YTDLP_JS_RUNTIME` opsional bila yt-dlp menuntut runtime JS seperti `node`). Kalau IP
+server kena bot check YouTube ("Sign in to confirm you're not a bot"), ekspor cookies akun YouTube ke file Netscape
+dan arahkan environment `YTDLP_COOKIES` ke file itu.
+
+Screenshot web (`.ssweb`) merender halaman dengan **Google Chrome** (stabil) yang ada di server lewat
+`playwright-core`; lokasi Chrome bisa dioverride lewat environment `CHROME_PATH`.
+
 ## Konfigurasi — `yhmd.config.ts`
 
 Semua pengaturan ada di satu file: tipe pairing (`'qr'` / `'code'`), nomor bot, owner, prefix,
@@ -86,6 +94,14 @@ log command, kirim pesan sebagai bot, admin control, sub-user dengan scope, dan 
 
 </details>
 
+### Bahasa
+
+UI panel tersedia dalam 5 bahasa: **Indonesia** (`id-ID`, default), **Melayu** (`ms-MY`), **Inggris**
+(`en-US`), **Jepang** (`ja-JP`), dan **Mandarin** (`zh-CN`). Ganti lewat pemilih bahasa di sidebar
+(bisa juga di halaman login) — pilihan disimpan di cookie `yh_locale` dan langsung berlaku tanpa
+restart. Kode `my-MY` diterima sebagai alias `ms-MY`. Semua teks UI ada di satu kamus:
+[`web/lib/i18n.ts`](web/lib/i18n.ts).
+
 ## Struktur
 
 ```
@@ -116,12 +132,14 @@ src/
     mcstatus.tools.ts   ← .mcstatus (status server Minecraft Java/Bedrock)
     plugin.owner.ts     ← .getplugin .delplugin .addplugin .checkplugin (kelola file plugin, owner)
     rvo.tools.ts        ← .rvo (alias .readviewonce)
+    ssweb.tools.ts      ← .ssweb / .ssw / .captureawebsite (screenshot halaman web: template desktop/tablet/handphone atau ukuran bebas)
     sticker.sticker.ts  ← .sticker / .s / .stc (gambar/GIF/WebP/video → stiker)
     tema.group.ts       ← .tema / .temagrup / .theme / .grouptheme (tema & wallpaper grup, khusus owner & bot admin)
     tourl.tools.ts      ← .tourl (upload media ke CDN → link)
     tts.tools.ts        ← .tts / .texttospeech / .ttsai (teks → audio Deepgram, pilih model)
     upsw.group.ts       ← .upsw / .gs (unggah Group Status: teks, media, atau keduanya)
     yhlink.utilities.ts ← .yhlink (pemendek URL via API YhLink)
+    ytdl.downloader.ts  ← .ytdl (video + suara) .yts (suara saja, pilih format/kualitas) .ytv (video tanpa suara)
 data/                   ← yhmd.db + auth.db (otomatis dibuat, jangan di-commit)
 ```
 
@@ -131,7 +149,7 @@ data/                   ← yhmd.db + auth.db (otomatis dibuat, jangan di-commit
 |---|---|---|
 | `basic.ts` | Basic | `.menu` `.menulist` `.ping` ... |
 | `rvo.tools.ts` | Tools | `.rvo` |
-| `ytdl.downloader.ts` | Downloader | `.ytdl` |
+|| `ytdl.downloader.ts` | Downloader | `.ytdl` `.yts` `.ytv` |
 
 Format: `<nama>.<kategori>.ts`. Tanpa kategori → nama file jadi kategori. File berawalan `_` adalah plugin **stealth**: tetap dimuat dan `setup()`-nya berjalan, tetapi command-nya tidak didaftarkan dan tidak muncul di menu.
 

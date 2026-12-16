@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/client'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { UsersData } from '@/lib/types'
 
 interface ScopeOption {
@@ -80,6 +81,7 @@ function ScopePicker({
 }
 
 export default function UsersPage() {
+  const { t } = useI18n()
   const [data, setData] = useState<UsersData | null>(null)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState('')
@@ -121,7 +123,7 @@ export default function UsersPage() {
         method: 'POST',
         body: JSON.stringify({ username, password, scopes: createScopes })
       })
-      setNotice(`Sub-user dibuat: ${username}`)
+      setNotice(t('users.created', { name: username }))
       setUsername('')
       setPassword('')
       setCreateScopes([])
@@ -139,7 +141,7 @@ export default function UsersPage() {
           ...(editing.password ? { password: editing.password } : {})
         })
       })
-      setNotice(`Sub-user diperbarui: ${editing.username}`)
+      setNotice(t('users.updated', { name: editing.username }))
       setEditing(null)
     })
   }
@@ -147,14 +149,14 @@ export default function UsersPage() {
   async function toggleDisabled(name: string, disabled: boolean) {
     await send(`toggle-${name}`, async () => {
       await api('/api/users', { method: 'PATCH', body: JSON.stringify({ username: name, disabled }) })
-      setNotice(`${disabled ? 'Dinonaktifkan' : 'Diaktifkan'}: ${name}`)
+      setNotice(disabled ? t('users.disabledNotice', { name }) : t('users.enabled', { name }))
     })
   }
 
   async function remove(name: string) {
     await send(`delete-${name}`, async () => {
       await api(`/api/users?username=${encodeURIComponent(name)}`, { method: 'DELETE' })
-      setNotice(`Sub-user dihapus: ${name}`)
+      setNotice(t('users.deleted', { name }))
       setDeleting(null)
     })
   }
@@ -168,18 +170,20 @@ export default function UsersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <UserCog className="size-5 text-emerald-400" /> Sub-user
+            <UserCog className="size-5 text-emerald-400" /> {t('users.title')}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola akun tambahan panel beserta scope aksesnya. Owner: <span className="font-mono">@{data?.owner ?? '…'}</span>
+            {t('users.subtitle', { owner: `@${data?.owner ?? '…'}` })}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline">
-            {data?.me.role === 'owner' ? 'login sebagai owner' : `login sebagai @${data?.me.username}`}
+            {data?.me.role === 'owner'
+              ? t('users.loggedAsOwner')
+              : t('users.loggedAs', { username: data?.me.username ?? '' })}
           </Badge>
           <Button size="sm" variant="outline" onClick={() => void load()}>
-            <RefreshCw className="size-4" /> Refresh
+            <RefreshCw className="size-4" /> {t('common.refresh')}
           </Button>
         </div>
       </div>
@@ -189,15 +193,15 @@ export default function UsersPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Plus className="size-4 text-muted-foreground" /> Buat sub-user
+            <Plus className="size-4 text-muted-foreground" /> {t('users.createTitle')}
           </CardTitle>
-          <CardDescription>Pilih scope akses saat membuat; scope bisa diubah kapan saja.</CardDescription>
+          <CardDescription>{t('users.createDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={create} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="new-username">Username</Label>
+                <Label htmlFor="new-username">{t('users.username')}</Label>
                 <Input
                   id="new-username"
                   value={username}
@@ -208,7 +212,7 @@ export default function UsersPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="new-password">Password</Label>
+                <Label htmlFor="new-password">{t('users.password')}</Label>
                 <Input
                   id="new-password"
                   type="password"
@@ -221,7 +225,7 @@ export default function UsersPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Scope</Label>
+              <Label>{t('users.scope')}</Label>
               <ScopePicker
                 options={options}
                 value={createScopes}
@@ -230,7 +234,7 @@ export default function UsersPage() {
               />
             </div>
             <Button type="submit" disabled={busy !== '' || !username.trim() || !password}>
-              <Plus className="size-4" /> Buat
+              <Plus className="size-4" /> {t('users.create')}
             </Button>
           </form>
         </CardContent>
@@ -238,17 +242,17 @@ export default function UsersPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Daftar akun</CardTitle>
-          <CardDescription>Sub-user nonaktif tidak bisa login, tapi datanya tetap tersimpan.</CardDescription>
+          <CardTitle className="text-base">{t('users.listTitle')}</CardTitle>
+          <CardDescription>{t('users.listDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Username</TableHead>
-                <TableHead>Scope</TableHead>
-                <TableHead className="w-24">Status</TableHead>
-                <TableHead className="w-48 text-right">Aksi</TableHead>
+                <TableHead>{t('users.username')}</TableHead>
+                <TableHead>{t('users.scope')}</TableHead>
+                <TableHead className="w-24">{t('common.status')}</TableHead>
+                <TableHead className="w-48 text-right">{t('users.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -258,12 +262,12 @@ export default function UsersPage() {
                   {data?.owner}
                 </TableCell>
                 <TableCell>
-                  <Badge>owner · semua scope</Badge>
+                  <Badge>{t('users.ownerAllScopes')}</Badge>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="secondary">aktif</Badge>
+                  <Badge variant="secondary">{t('users.active')}</Badge>
                 </TableCell>
-                <TableCell className="text-right text-xs text-muted-foreground">akun utama</TableCell>
+                <TableCell className="text-right text-xs text-muted-foreground">{t('users.primaryAccount')}</TableCell>
               </TableRow>
               {data?.users.length ? (
                 data.users.map((u) => (
@@ -278,18 +282,18 @@ export default function UsersPage() {
                             </Badge>
                           ))
                         ) : (
-                          <span className="text-xs text-muted-foreground">tanpa scope</span>
+                          <span className="text-xs text-muted-foreground">{t('users.noScopes')}</span>
                         )}
                       </div>
                     </TableCell>
                     <TableCell>
-                      {u.disabled ? <Badge variant="destructive">nonaktif</Badge> : <Badge variant="secondary">aktif</Badge>}
+                      {u.disabled ? <Badge variant="destructive">{t('users.disabled')}</Badge> : <Badge variant="secondary">{t('users.active')}</Badge>}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
                         size="icon"
                         variant="ghost"
-                        title="Edit scope / password"
+                        title={t('users.editScope')}
                         disabled={busy !== ''}
                         onClick={() => setEditing({ username: u.username, scopes: u.scopes, password: '' })}
                       >
@@ -298,7 +302,7 @@ export default function UsersPage() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        title={u.disabled ? 'Aktifkan' : 'Nonaktifkan'}
+                        title={u.disabled ? t('users.enable') : t('users.disable')}
                         disabled={busy !== ''}
                         onClick={() => void toggleDisabled(u.username, !u.disabled)}
                       >
@@ -307,7 +311,7 @@ export default function UsersPage() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        title="Hapus"
+                        title={t('common.delete')}
                         disabled={busy !== ''}
                         onClick={() => setDeleting(u.username)}
                       >
@@ -319,7 +323,7 @@ export default function UsersPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={4} className="text-center text-muted-foreground">
-                    Belum ada sub-user.
+                    {t('users.empty')}
                   </TableCell>
                 </TableRow>
               )}
@@ -331,14 +335,14 @@ export default function UsersPage() {
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Edit sub-user</DialogTitle>
+            <DialogTitle>{t('users.editTitle')}</DialogTitle>
             <DialogDescription>
-              <span className="font-mono">{editing?.username}</span> · ubah scope atau ganti password.
+              <span className="font-mono">{editing?.username}</span> · {t('users.editDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Scope</Label>
+              <Label>{t('users.scope')}</Label>
               <ScopePicker
                 options={options}
                 value={editing?.scopes ?? []}
@@ -348,7 +352,7 @@ export default function UsersPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="edit-password">
-                <KeyRound className="mr-1 inline size-3.5" /> Password baru (kosongkan jika tidak diganti)
+                <KeyRound className="mr-1 inline size-3.5" /> {t('users.newPassword')}
               </Label>
               <Input
                 id="edit-password"
@@ -362,10 +366,10 @@ export default function UsersPage() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditing(null)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button disabled={busy !== ''} onClick={() => void saveEdit()}>
-              Simpan
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -374,18 +378,18 @@ export default function UsersPage() {
       <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Hapus sub-user {deleting}?</AlertDialogTitle>
+            <AlertDialogTitle>{t('users.deleteTitle', { name: deleting ?? '' })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Akun akan dihapus permanen dan sesinya langsung tidak valid.
+              {t('users.deleteDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
               onClick={() => deleting && void remove(deleting)}
             >
-              Hapus
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

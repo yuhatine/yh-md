@@ -17,14 +17,20 @@ import {
 } from '@/components/ui/alert-dialog'
 import { api } from '@/lib/client'
 import { languageFromPath } from '@/lib/language'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { FileContent } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
+function EditorLoading() {
+  const { t } = useI18n()
+  return (
+    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('editor.loading')}</div>
+  )
+}
+
 const CodeEditor = dynamic(() => import('@/components/panel/code-editor').then((m) => m.CodeEditor), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Memuat editor…</div>
-  )
+  loading: () => <EditorLoading />
 })
 
 /** Satu file yang dibuka di editor. */
@@ -100,6 +106,7 @@ interface Props {
  * - Swap disimpan di localStorage dan bisa dipulihkan setelah reload.
  */
 export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
+  const { t } = useI18n()
   const [tabs, setTabs] = useState<Tab[]>([])
   const [activePath, setActivePath] = useState<string | null>(null)
   const [swaps, setSwaps] = useState<Swap[]>([])
@@ -163,7 +170,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
         }
         setTabs((prev) => (prev.some((t) => t.path === path) ? prev : [...prev, tab]))
         setActivePath(path)
-        setNotice(file.binary ? 'File biner tidak bisa diedit di sini.' : '')
+        setNotice(file.binary ? t('editor.binaryNotice') : '')
       } catch (err) {
         setNotice((err as Error).message)
       }
@@ -207,7 +214,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
       await api('/api/file', { method: 'PUT', body: JSON.stringify({ path: tab.path, content: tab.content }) })
       updateTab(tab.path, { saved: tab.content })
       removeSwap(tab.path)
-      setNotice(`Tersimpan: ${tab.path}`)
+      setNotice(t('editor.savedNotice', { path: tab.path }))
     } catch (err) {
       setNotice((err as Error).message)
     } finally {
@@ -220,7 +227,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
     const tab = tabsRef.current.find((t) => t.path === path)
     if (tab && isDirty(tab)) {
       addSwap({ path: tab.path, content: tab.content, saved: tab.saved, diskMtime: tab.diskMtime, ts: Date.now() })
-      setNotice(`Swap dibuat: ${path}`)
+      setNotice(t('editor.swapCreated', { path }))
     }
     closeTab(path, true)
   }
@@ -229,7 +236,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
     await openFile(swap.path)
     updateTab(swap.path, { content: swap.content })
     removeSwap(swap.path)
-    setNotice(`Swap dipulihkan: ${swap.path}`)
+    setNotice(t('editor.swapRestored', { path: swap.path }))
   }
 
   return (
@@ -237,47 +244,47 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
       {/* Tab bar */}
       <div className="flex items-center gap-1 overflow-x-auto border-b px-2 py-1">
         {tabs.length ? (
-          tabs.map((t) => (
+          tabs.map((tab) => (
             <div
-              key={t.path}
+              key={tab.path}
               className={cn(
                 'group flex max-w-56 shrink-0 items-center gap-1 rounded-t border border-b-0 px-2 py-1 text-xs',
-                t.path === activePath ? 'bg-accent font-medium' : 'bg-muted/30 hover:bg-accent/50'
+                tab.path === activePath ? 'bg-accent font-medium' : 'bg-muted/30 hover:bg-accent/50'
               )}
             >
-              <button className="min-w-0 flex-1 truncate font-mono text-left" onClick={() => setActivePath(t.path)}>
-                {basename(t.path)}
+              <button className="min-w-0 flex-1 truncate font-mono text-left" onClick={() => setActivePath(tab.path)}>
+                {basename(tab.path)}
               </button>
-              {isDirty(t) ? (
-                <span className="size-2 shrink-0 rounded-full bg-amber-400" title="Belum disimpan" />
+              {isDirty(tab) ? (
+                <span className="size-2 shrink-0 rounded-full bg-amber-400" title={t('config.unsaved')} />
               ) : null}
               <button
                 className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
-                title={isDirty(t) ? 'Tutup (belum disimpan)' : 'Tutup'}
-                onClick={() => closeTab(t.path)}
+                title={isDirty(tab) ? t('editor.closeUnsaved') : t('common.close')}
+                onClick={() => closeTab(tab.path)}
               >
                 <X className="size-3" />
               </button>
             </div>
           ))
         ) : (
-          <span className="px-2 py-1 text-xs text-muted-foreground">Belum ada file dibuka</span>
+          <span className="px-2 py-1 text-xs text-muted-foreground">{t('editor.noTabs')}</span>
         )}
       </div>
 
       {/* Toolbar tab aktif */}
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
         <span className="min-w-0 flex-1 truncate font-mono text-xs">
-          {active ? active.path : 'Pilih file dari daftar untuk mulai mengedit.'}
+          {active ? active.path : t('editor.pickFile')}
         </span>
         {active ? <Badge variant="outline">{languageFromPath(active.path)}</Badge> : null}
         {active && isDirty(active) ? (
           <Badge variant="secondary">
-            <AlertTriangle className="size-3" /> belum disimpan
+            <AlertTriangle className="size-3" /> {t('config.unsaved')}
           </Badge>
         ) : null}
         <Button size="sm" variant="outline" disabled={!active || saving || !isDirty(active)} onClick={() => void save()}>
-          <Save className="size-4" /> Simpan
+          <Save className="size-4" /> {t('editor.save')}
         </Button>
       </div>
 
@@ -294,7 +301,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
       {swaps.length ? (
         <div className="space-y-1 border-b bg-amber-500/10 px-3 py-1.5">
           <p className="text-xs font-medium text-amber-500">
-            {swaps.length} swap dari sesi sebelumnya (belum disimpan)
+            {t('editor.swapBanner', { count: swaps.length })}
           </p>
           {swaps.map((s) => (
             <div key={s.path} className="flex items-center gap-2 text-xs">
@@ -302,10 +309,10 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
                 {s.path}
               </span>
               <Button size="sm" variant="outline" onClick={() => void restoreSwap(s)}>
-                Pulihkan
+                {t('editor.restore')}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => removeSwap(s.path)}>
-                Buang
+                {t('editor.discard')}
               </Button>
             </div>
           ))}
@@ -317,7 +324,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
         {active ? (
           active.binary ? (
             <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-              File biner tidak bisa diedit di sini.
+              {t('editor.binaryNotice')}
             </div>
           ) : (
             <CodeEditor
@@ -328,7 +335,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
           )
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-            Buka file dari file browser di samping.
+            {t('editor.openHint')}
           </div>
         )}
       </div>
@@ -336,14 +343,13 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Perubahan belum disimpan</AlertDialogTitle>
+            <AlertDialogTitle>{t('editor.confirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              <span className="font-mono">{confirm?.path}</span> punya perubahan yang belum disimpan. Tutup paksa
-              akan menyimpannya sebagai swap agar bisa dipulihkan nanti.
+              {t('editor.confirmDesc', { path: confirm?.path ?? '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogCancel>{t('editor.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-amber-500 text-black hover:bg-amber-500/90"
               onClick={() => {
@@ -352,7 +358,7 @@ export function FileTabs({ requestedPath, onRequestedPathHandled }: Props) {
                 if (path) forceClose(path)
               }}
             >
-              Paksa tutup (swap)
+              {t('editor.forceClose')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

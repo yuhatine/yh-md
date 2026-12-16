@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Hash, Megaphone, Search, Users, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { MessageTargets } from '@/lib/types'
 
 type Kind = 'group' | 'channel' | 'number'
@@ -14,10 +15,10 @@ interface Item {
   short: string
 }
 
-const KIND_META: Record<Kind, { label: string; icon: typeof Users; tone: string }> = {
-  group: { label: 'Grup', icon: Users, tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
-  channel: { label: 'Channel', icon: Megaphone, tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
-  number: { label: 'Nomor', icon: Hash, tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' }
+const KIND_META: Record<Kind, { labelKey: string; icon: typeof Users; tone: string }> = {
+  group: { labelKey: 'picker.group', icon: Users, tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+  channel: { labelKey: 'picker.channel', icon: Megaphone, tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  number: { labelKey: 'picker.number', icon: Hash, tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' }
 }
 
 const ORDER: Kind[] = ['group', 'channel', 'number']
@@ -57,9 +58,10 @@ export function TargetPicker({
   value,
   onChange,
   disabled,
-  placeholder = 'Pilih target…',
+  placeholder,
   id
 }: TargetPickerProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Kind | 'all'>('all')
@@ -181,7 +183,7 @@ export function TargetPicker({
             </span>
           </>
         ) : (
-          <span className="flex-1 truncate text-muted-foreground">{placeholder}</span>
+          <span className="flex-1 truncate text-muted-foreground">{placeholder ?? t('picker.placeholder')}</span>
         )}
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
       </button>
@@ -195,13 +197,13 @@ export function TargetPicker({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onSearchKeyDown}
-              placeholder="Cari nama atau ID…"
+              placeholder={t('picker.search')}
               className="h-6 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
             />
             {query ? (
               <button
                 type="button"
-                aria-label="Hapus pencarian"
+                aria-label={t('picker.clearSearch')}
                 onClick={() => {
                   setQuery('')
                   searchRef.current?.focus()
@@ -215,7 +217,7 @@ export function TargetPicker({
 
           <div className="flex flex-wrap items-center gap-1 border-b px-2.5 py-1.5">
             {(['all', ...ORDER] as const).map((k) => {
-              const label = k === 'all' ? 'Semua' : KIND_META[k].label
+              const label = k === 'all' ? t('picker.all') : t(KIND_META[k].labelKey)
               const count = k === 'all' ? items.length : counts[k]
               const on = filter === k
               return (
@@ -241,7 +243,7 @@ export function TargetPicker({
             ref={listRef}
             id={`${id}-listbox`}
             role="listbox"
-            aria-label="Daftar target"
+            aria-label={t('picker.list')}
             className="max-h-64 overflow-y-auto p-1"
           >
             {visible.length ? (
@@ -252,7 +254,7 @@ export function TargetPicker({
                   <div key={item.id}>
                     {showHeader ? (
                       <p className="px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                        {KIND_META[item.kind].label}
+                        {t(KIND_META[item.kind].labelKey)}
                       </p>
                     ) : null}
                     <button
@@ -280,16 +282,20 @@ export function TargetPicker({
               })
             ) : (
               <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                {items.length ? 'Tidak ada target yang cocok.' : 'Daftar target belum dimuat.'}
+                {items.length ? t('picker.noMatch') : t('picker.notLoaded')}
               </p>
             )}
           </div>
 
           <div className="flex items-center justify-between border-t px-2.5 py-1.5 text-[11px] text-muted-foreground">
             <span>
-              {counts.group} grup · {counts.channel} channel · {counts.number} nomor
+              {t('picker.summary', {
+                groups: counts.group,
+                channels: counts.channel,
+                numbers: counts.number
+              })}
             </span>
-            <span className="hidden sm:inline">↑↓ pilih · Enter kirim · Esc tutup</span>
+            <span className="hidden sm:inline">{t('picker.hint')}</span>
           </div>
         </div>
       ) : null}

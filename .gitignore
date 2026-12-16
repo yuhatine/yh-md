@@ -3,5 +3,7 @@ dist/
 data/
 *.log
 .env
+cookies.txt
+proxies.txt
 *.bak
 *.zip

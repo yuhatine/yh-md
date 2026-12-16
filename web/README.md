@@ -43,6 +43,7 @@ Contoh: `YHMD_INITIAL_PASS=rahasia npm run start`
 - **Admin Control** — daftar grup & anggota, kick / tambah / promote / demote lewat antrean `admin_jobs`; atur mode bot, limit default, dan ban/unban user langsung dari panel.
 - **Sub-user** — akun panel tambahan dengan scope per fitur (dashboard, files, terminal, logs, message, admin, users, settings). Scope dipilih saat membuat akun dan bisa diedit kapan saja; sub-user nonaktif tidak bisa login.
 - **Pengaturan** — akun panel (ganti password sendiri), ENV yang didukung, **Advanced Settings**: form UI untuk seluruh opsi `yhmd.config.ts` (validasi TypeScript saat simpan, backup `.bak`, restore), pengaturan runtime (mode bot, limit default), serta daftar seluruh isi tabel `settings` yang bisa dihapus; dan tab **Database** (khusus owner): info `panel.db`, ekspor `.db` kapan saja, impor dengan validasi, backup otomatis `.pre-import`.
+- **Multi-bahasa** — seluruh UI tersedia dalam 5 bahasa (Indonesia, Melayu, Inggris, Jepang, Mandarin). Pemilih bahasa ada di sidebar dan halaman login; pilihan disimpan di cookie `yh_locale`. Kamusnya satu file: `lib/i18n.ts` (`translate(locale, key, vars)` dengan placeholder `{var}`).
 
 ## Catatan keamanan
 

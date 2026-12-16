@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { FileTabs } from '@/components/panel/file-tabs'
 import { api } from '@/lib/client'
+import { useI18n } from '@/components/panel/i18n-provider'
 import type { DirListing } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -37,6 +38,7 @@ function formatSize(n: number): string {
 }
 
 export default function FilesPage() {
+  const { t } = useI18n()
   const [cwd, setCwd] = useState('')
   const [listing, setListing] = useState<DirListing | null>(null)
   const [openPath, setOpenPath] = useState<string | null>(null)
@@ -66,7 +68,7 @@ export default function FilesPage() {
         method: 'POST',
         body: JSON.stringify({ action: prompt.mode === 'file' ? 'create' : 'mkdir', path })
       })
-      setNotice(`Dibuat: ${path}`)
+      setNotice(t('files.created', { path }))
       setPrompt(null)
       await loadDir(cwd)
     } catch (err) {
@@ -80,9 +82,9 @@ export default function FilesPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">File Browser</h1>
+          <h1 className="text-xl font-semibold">{t('files.title')}</h1>
           <p className="text-sm text-muted-foreground">
-            Jelajahi dan edit file proyek (root: <span className="font-mono">~/yh-md</span>).
+            {t('files.subtitle')} <span className="font-mono">(~/yh-md)</span>
           </p>
         </div>
         {notice ? (
@@ -162,7 +164,7 @@ export default function FilesPage() {
                 </button>
               ))
             ) : (
-              <p className="p-3 text-sm text-muted-foreground">Folder kosong.</p>
+              <p className="p-3 text-sm text-muted-foreground">{t('files.empty')}</p>
             )}
           </CardContent>
         </Card>
@@ -175,7 +177,7 @@ export default function FilesPage() {
       <Dialog open={prompt !== null} onOpenChange={(o) => !o && setPrompt(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{prompt?.mode === 'file' ? 'File baru' : 'Folder baru'}</DialogTitle>
+            <DialogTitle>{prompt?.mode === 'file' ? t('files.newFile') : t('files.newFolder')}</DialogTitle>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -185,7 +187,7 @@ export default function FilesPage() {
             className="space-y-4"
           >
             <div className="space-y-1.5">
-              <Label htmlFor="prompt-value">Nama</Label>
+              <Label htmlFor="prompt-value">{t('files.name')}</Label>
               <Input
                 id="prompt-value"
                 autoFocus
@@ -198,9 +200,9 @@ export default function FilesPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setPrompt(null)}>
-                Batal
+                {t('common.cancel')}
               </Button>
-              <Button type="submit">Simpan</Button>
+              <Button type="submit">{t('common.save')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

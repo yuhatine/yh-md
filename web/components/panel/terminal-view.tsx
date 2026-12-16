@@ -5,6 +5,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { Badge } from '@/components/ui/badge'
+import { useI18n } from '@/components/panel/i18n-provider'
 
 interface TerminalResponse {
   running: boolean
@@ -13,6 +14,7 @@ interface TerminalResponse {
 }
 
 export function TerminalView() {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const [running, setRunning] = useState<boolean | null>(null)
   const [session, setSession] = useState('yhmd')
@@ -86,9 +88,11 @@ export function TerminalView() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
-        <Badge variant={running ? 'default' : 'secondary'}>{running ? 'berjalan' : 'berhenti'}</Badge>
+        <Badge variant={running ? 'default' : 'secondary'}>
+          {running ? t('dashboard.running') : t('dashboard.stopped')}
+        </Badge>
         <span className="font-mono">tmux:{session}</span>
-        <span className="ml-auto hidden sm:inline">Klik terminal untuk mengetik. Kontrol: Ctrl+C, Enter, panah.</span>
+        <span className="ml-auto hidden sm:inline">{t('terminal.hint')}</span>
       </div>
       <div ref={containerRef} className="min-h-0 flex-1 p-2" />
     </div>
