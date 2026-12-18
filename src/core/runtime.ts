@@ -34,6 +34,19 @@ export class Runtime {
     this.db.setSetting('mode', value)
   }
 
+  /**
+   * Master switch (.on/.off). Saat false, bot tidak merespon command apa pun
+   * (termasuk owner & admin), kecuali .on/.off itu sendiri oleh owner.
+   * Disimpan di SQLite supaya status mati bertahan setelah restart.
+   */
+  get enabled(): boolean {
+    return this.db.getSetting('enabled') !== 'off'
+  }
+
+  set enabled(value: boolean) {
+    this.db.setSetting('enabled', value ? 'on' : 'off')
+  }
+
   get uptime(): number {
     return Date.now() - this.startedAt
   }

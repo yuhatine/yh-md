@@ -17,6 +17,7 @@ const menu: Command = {
     const header = box(config.bot.name, [
       `${greeting(config.timezone)}, ${m.pushName || 'kak'}!`,
       `Mode   : ${capitalize(rt.mode)}`,
+      `Bot    : ${rt.enabled ? 'On' : 'Off'}`,
       `Prefix : ${config.prefixes.join('  ')}`,
       `Uptime : ${formatDuration(rt.uptime)}`
     ])
@@ -84,6 +85,7 @@ const status: Command = {
         `Koneksi   : ${rt.connectedAt ? `online ${formatDuration(Date.now() - rt.connectedAt)}` : 'offline'}`,
         `Uptime    : ${formatDuration(rt.uptime)}`,
         `Mode      : ${capitalize(rt.mode)}`,
+        `Bot       : ${rt.enabled ? 'On' : 'Off'}`,
         `Pairing   : ${config.pairing.type === 'qr' ? 'QR' : 'Phone number'}`,
         `Plugin    : ${plugins} (${rt.registry.all().length} command)`,
         `User      : ${stats.users}`,

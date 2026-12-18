@@ -46,6 +46,10 @@ export async function handleMessage(rt: Runtime, raw: WAMessage): Promise<void> 
 
   const isOwner = m.fromMe || config.owners.some((o) => o.number === m.senderNumber)
 
+  // master switch .off: abaikan semua command termasuk dari owner & admin.
+  // Pengecualian: owner tetap bisa memakai .on/.off untuk menyalakan lagi.
+  if (!rt.enabled && (!isOwner || (cmd.name !== 'on' && cmd.name !== 'off'))) return
+
   // mode self: hanya owner yang dilayani
   if (rt.mode === 'self' && !isOwner) return
 

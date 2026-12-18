@@ -71,7 +71,7 @@ export async function handleUpsert(
   rt: Runtime,
   ev: { messages: WAMessage[]; type: string }
 ): Promise<void> {
-  if (ev.type !== 'notify' || !store.size) return
+  if (ev.type !== 'notify' || !rt.enabled || !store.size) return
 
   for (const raw of ev.messages) {
     try {

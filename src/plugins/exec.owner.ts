@@ -72,7 +72,7 @@ async function runBaileys(code: string, sock: WASocket, rt: Runtime, m: Msg, raw
 }
 
 async function handleUpsert(sock: WASocket, rt: Runtime, payload: UpsertPayload): Promise<void> {
-  if (payload.type !== 'notify') return
+  if (payload.type !== 'notify' || !rt.enabled) return
 
   for (const raw of payload.messages) {
     if (!raw?.message) continue
